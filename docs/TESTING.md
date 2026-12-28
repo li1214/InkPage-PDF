@@ -117,3 +117,12 @@ python scripts/benchmark_native.py target/release/inkpage --workload scans --rou
 第三条回放命令将每张对账单转成一整页 1190 × 1684 的 JPEG，模拟扫描件。Mac 远程任务用它检查图片 PDF 的翻页、缩放、撤销和导出，耗时不与本机合并。
 
 结果写入 `test-results/performance-*/trials.json` 和 `medians.json`。耗时包含事件回放与画面调度，取决于刷新率、显卡、机器负载和文件内容。简单文字和对账单的测量不代表扫描件或其他复杂文件的表现。
+
+## v0.2.0 发布核验
+
+[发布任务](https://github.com/li1214/InkPage-PDF/actions/runs/52299965402)从标签重新构建了四个安装包。[公开下载](https://github.com/li1214/InkPage-PDF/releases/tag/v0.2.0)中的文件可以用同一版本的 [SHA-256 清单](https://github.com/li1214/InkPage-PDF/releases/download/v0.2.0/SHA256SUMS.txt)核对。
+
+- [Intel Mac，macOS 26.7.3](https://github.com/li1214/InkPage-PDF/actions/runs/52299965402/job/161744149676)通过 15 项 Rust 测试和 395 步桌面回放。通用包经过签名、双架构、DMG 与 ZIP 内容比对，并从挂载盘打开了 PDF。另在 Apple 芯片 Mac 上用开发构建复核了 4 份旧版工程。
+- [Windows Server 2025 x64](https://github.com/li1214/InkPage-PDF/actions/runs/52299965402/job/161744150106)通过 15 项 Rust 测试和 353 步桌面回放。系统打印窗口按预期取消，内存设备上的文字检查通过。分别验证免安装版、全新安装和由 0.1.3 公开版直接升级。安装目录中的测试 PDF 和工程在升级、卸载后仍与原文件一致。
+
+上述 Intel Mac 还对 39,728,189 字节的 128 页模拟扫描件运行了 3 轮回放，每轮 178 步。去掉首轮后，两轮的单页 P50 中位数为 70.05 毫秒，单页 P95 中位数为 75.67 毫秒，导出中位数为 345.21 毫秒。机器、显示环境和文件类型均与 M4 的数据不同。

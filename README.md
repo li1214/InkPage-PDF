@@ -8,19 +8,21 @@
 
 ## 下载 v0.2.0 公开预览版
 
-[版本说明](https://github.com/li1214/InkPage-PDF/releases/tag/v0.2.0) · [SHA-256 校验清单](https://github.com/li1214/InkPage-PDF/releases/download/v0.2.0/SHA256SUMS.txt) · [校验方法](docs/PREVIEW.md#文件校验)
+[版本说明](https://github.com/li1214/InkPage-PDF/releases/tag/v0.2.0) · [SHA-256 校验清单](https://github.com/li1214/InkPage-PDF/releases/download/v0.2.0/SHA256SUMS.txt) · [校验方法](docs/PREVIEW.md#文件校验) · [核对构建与测试](https://github.com/li1214/InkPage-PDF/actions/runs/52299965402)
 
 | 平台 | 下载 | 安装方法 |
 | --- | --- | --- |
-| macOS 13 及以上，Apple 芯片与 Intel 通用 | [DMG](https://github.com/li1214/InkPage-PDF/releases/download/v0.2.0/InkPage-PDF-0.2.0-mac-universal.dmg) 或 [ZIP](https://github.com/li1214/InkPage-PDF/releases/download/v0.2.0/InkPage-PDF-0.2.0-mac-universal.zip) | 把 InkPage PDF 拖到「应用程序」。升级时替换原来的应用 |
-| Windows x64 安装版 | [安装程序](https://github.com/li1214/InkPage-PDF/releases/download/v0.2.0/InkPage-PDF-0.2.0-win-x64-setup.exe) | 安装到当前用户，关联 `.inkpage` 工程，保留默认 PDF 阅读器 |
-| Windows x64 免安装版 | [ZIP](https://github.com/li1214/InkPage-PDF/releases/download/v0.2.0/InkPage-PDF-0.2.0-win-x64.zip) | 完整解压，运行目录中的 **InkPage PDF.exe** |
+| macOS 13 及以上，Apple 芯片与 Intel 通用 | [DMG · 23.8 MiB](https://github.com/li1214/InkPage-PDF/releases/download/v0.2.0/InkPage-PDF-0.2.0-mac-universal.dmg) 或 [ZIP · 21.4 MiB](https://github.com/li1214/InkPage-PDF/releases/download/v0.2.0/InkPage-PDF-0.2.0-mac-universal.zip) | 把 InkPage PDF 拖到「应用程序」。升级时替换原来的应用 |
+| Windows x64 安装版 | [安装程序 · 12.6 MiB](https://github.com/li1214/InkPage-PDF/releases/download/v0.2.0/InkPage-PDF-0.2.0-win-x64-setup.exe) | 安装到当前用户，关联 `.inkpage` 工程，保留默认 PDF 阅读器 |
+| Windows x64 免安装版 | [ZIP · 16.6 MiB](https://github.com/li1214/InkPage-PDF/releases/download/v0.2.0/InkPage-PDF-0.2.0-win-x64.zip) | 完整解压，运行目录中的 **InkPage PDF.exe** |
 
-Mac 版采用临时签名，未经 Apple Developer ID 签名和公证。Windows 版没有商业代码签名。系统可能提示无法验证开发者或发布者，请核对来源及校验清单。
+Windows 版需要支持 Direct3D 12 的系统环境。Mac 版采用临时签名，未经 Apple Developer ID 签名和公证。Windows 版没有商业代码签名。系统可能提示无法验证开发者或发布者，请核对来源及校验清单。
 
-升级前请保存手上的工程并退出旧版。可以继续打开 [0.1.3](https://github.com/li1214/InkPage-PDF/releases/tag/v0.1.3) 的工程文件。打开后先核对字体、排版和图片，再另存一份副本。
+升级前请保存手上的工程并退出旧版。Windows 安装版可直接升级 0.1.3，程序会沿用原安装位置并清理旧运行组件。使用免安装版时请解压到新文件夹。可以继续打开 [0.1.3](https://github.com/li1214/InkPage-PDF/releases/tag/v0.1.3) 的工程文件。打开后先核对字体、排版和图片，再另存一份副本。
 
 ## 性能
+
+从 0.1.3 到 0.2.0，Mac 通用 DMG 从 227.1 MiB 降至 23.8 MiB，Windows x64 安装程序从 124.8 MiB 降至 12.6 MiB。
 
 在同一台 Mac mini M4 上，通用版应用由约 506 MiB 缩至约 43 MiB。在本机候选包复测中，旧版和原生版各交替启动 7 次。去掉各自首轮后，主窗口上屏耗时中位数由 692 毫秒降至 421 毫秒，首页物理内存占用由 361 MiB 降至 213 MiB。
 
