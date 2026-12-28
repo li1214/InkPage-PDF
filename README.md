@@ -4,15 +4,15 @@
 
 ![在报价单中替换客户名称、标出合计金额并签名](docs/images/annotations.png)
 
-## 下载 v0.1.1 公开预览版
+## 下载 v0.1.2 公开预览版
 
-[版本说明](https://github.com/li1214/InkPage-PDF/releases/tag/v0.1.1) · [SHA-256 校验清单](https://github.com/li1214/InkPage-PDF/releases/download/v0.1.1/SHA256SUMS.txt) · [校验方法](docs/PREVIEW.md#文件校验) · [该版本的构建与测试](https://github.com/li1214/InkPage-PDF/actions/runs/52235082803)
+[版本说明](https://github.com/li1214/InkPage-PDF/releases/tag/v0.1.2) · [SHA-256 校验清单](https://github.com/li1214/InkPage-PDF/releases/download/v0.1.2/SHA256SUMS.txt) · [校验方法](docs/PREVIEW.md#文件校验) · [该版本的构建与测试](https://github.com/li1214/InkPage-PDF/actions/runs/52251412286)
 
 | 平台 | 下载 | 安装方法 |
 | --- | --- | --- |
-| macOS 13 及以上，Apple 芯片和 Intel 通用 | [DMG · 227.0 MiB](https://github.com/li1214/InkPage-PDF/releases/download/v0.1.1/InkPage-PDF-0.1.1-mac-universal.dmg) 或 [ZIP · 220.0 MiB](https://github.com/li1214/InkPage-PDF/releases/download/v0.1.1/InkPage-PDF-0.1.1-mac-universal.zip) | 打开 DMG 或解压 ZIP，把 **InkPage PDF** 拖到「应用程序」 |
-| Windows x64 安装版 | [安装程序 · 124.8 MiB](https://github.com/li1214/InkPage-PDF/releases/download/v0.1.1/InkPage-PDF-0.1.1-win-x64-setup.exe) | 安装到当前用户，关联 `.inkpage` 工程，保留原来的默认 PDF 阅读器 |
-| Windows x64 免安装版 | [ZIP · 157.5 MiB](https://github.com/li1214/InkPage-PDF/releases/download/v0.1.1/InkPage-PDF-0.1.1-win-x64.zip) | 完整解压，运行目录中的 **InkPage PDF.exe** |
+| macOS 13 及以上，Apple 芯片和 Intel 通用 | [DMG · 227.0 MiB](https://github.com/li1214/InkPage-PDF/releases/download/v0.1.2/InkPage-PDF-0.1.2-mac-universal.dmg) 或 [ZIP · 220.0 MiB](https://github.com/li1214/InkPage-PDF/releases/download/v0.1.2/InkPage-PDF-0.1.2-mac-universal.zip) | 打开 DMG 或解压 ZIP，把 **InkPage PDF** 拖到「应用程序」 |
+| Windows x64 安装版 | [安装程序 · 124.8 MiB](https://github.com/li1214/InkPage-PDF/releases/download/v0.1.2/InkPage-PDF-0.1.2-win-x64-setup.exe) | 安装到当前用户，关联 `.inkpage` 工程，保留原来的默认 PDF 阅读器 |
+| Windows x64 免安装版 | [ZIP · 157.5 MiB](https://github.com/li1214/InkPage-PDF/releases/download/v0.1.2/InkPage-PDF-0.1.2-win-x64.zip) | 完整解压，运行目录中的 **InkPage PDF.exe** |
 
 请核对来源和 SHA-256 校验值。Mac 版采用临时签名，未通过 Apple Developer ID 签名和公证。Windows 版没有商业代码签名。系统可能提示无法验证开发者。
 
@@ -46,7 +46,7 @@
 - 原文编辑针对页面上能识别的文字对象。合并范围依赖 PDF 字符位置和样式，请留意选框和弹窗内的文字。PDFium 移除目标对象后，写入使用内置 Noto Sans SC 的新字。原字体、字距和行宽可能变化。扫描图片、转曲文字和部分复杂嵌套内容无法直接改字，本版没有 OCR 或段落自动重排。
 - 导出时新增标记写入页面内容。继续单独调整签名或图片请打开工程文件。原文修改和删页都不能保证清除隐藏内容、附件或历史数据，**请勿用于机密脱敏**。手写笔迹不验证签署人身份。
 - 加密文件会提示无法打开。检测到数字签名的文件仅供阅读。交互表单限制页面整理，打开后请核验关键字段。合并、提取及重排可能影响书签、目录和内部链接。
-- 图片在本机解码。单张至多 24 MiB，每次拖入至多 100 张，合计至多 128 MiB。动画只插入首帧。图片和文档请分开拖放。
+- 图片在本机解码。单张至多 24 MiB，长边超过 3000 像素时会按比例缩小后嵌入。每次拖入至多 100 张，合计至多 128 MiB。动画只插入首帧。图片和文档请分开拖放。
 - 一次选择至多 100 份文档，源 PDF 合计至多 128 MiB，编辑文档至多 2,000 页，单个工程至多 256 MiB。实际可用容量还受内存及文档复杂度影响。
 
 ## 源码构建
