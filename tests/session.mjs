@@ -18,14 +18,18 @@ export async function session(files = []) {
     if (!msg.includes('DevTools listening on')) console.error(msg.slice(0, 1000))
   })
   const win = await app.firstWindow({ timeout: 45000 })
-  // Don't mix the host user's physical mouse with Playwright's input stream.
+  // The Windows compositor needs a visible window for screenshot capture.
   await app.evaluate(({ BrowserWindow }) => {
     const window = BrowserWindow.getAllWindows()[0]
     window.webContents.setBackgroundThrottling(false)
-    // ready-to-show and subsequent OS file opens can occur after this call.
-    // Keep this isolated test window in the background for its whole lifetime.
-    window.on('show', () => window.hide())
-    window.hide()
+    if (process.platform === 'win32') {
+      window.showInactive()
+    } else {
+      // On the Mac keep the host user's pointer out of the test, including
+      // late ready-to-show events and subsequent Finder requests.
+      window.on('show', () => window.hide())
+      window.hide()
+    }
   })
   // Cold launches under translation and on hosted machines need time to start a PDF worker.
   win.setDefaultTimeout(30000)
