@@ -4,22 +4,24 @@
 
 ![在报价单中替换客户名称、标出合计金额并签名](docs/images/annotations.png)
 
-## 安装
+## 下载 v0.1.1 公开预览版
 
-[公开预览版和校验文件](https://github.com/li1214/InkPage-PDF/releases) · [使用说明和下载校验](docs/PREVIEW.md) · [查看双平台测试](https://github.com/li1214/InkPage-PDF/actions/workflows/desktop.yml)
+[版本说明](https://github.com/li1214/InkPage-PDF/releases/tag/v0.1.1) · [SHA-256 校验清单](https://github.com/li1214/InkPage-PDF/releases/download/v0.1.1/SHA256SUMS.txt) · [校验方法](docs/PREVIEW.md#文件校验) · [该版本的构建与测试](https://github.com/li1214/InkPage-PDF/actions/runs/52235082803)
 
-| 平台 | 选择文件 | 如何安装 |
+| 平台 | 下载 | 安装方法 |
 | --- | --- | --- |
-| macOS 13 及以上 | `mac-universal.dmg` 或 `mac-universal.zip` | 通用版包含 Apple Silicon 和 Intel 架构。打开 DMG，把 **InkPage PDF** 拖到「应用程序」 |
-| Windows 10/11 x64 | `win-x64-setup.exe` | 安装到当前用户，关联 .inkpage 工程，保留原来的默认 PDF 阅读器 |
-| Windows 免安装版 | `win-x64.zip` | 完整解压，运行目录中的 **InkPage PDF.exe** |
+| macOS 13 及以上，Apple 芯片和 Intel 通用 | [DMG · 227.0 MiB](https://github.com/li1214/InkPage-PDF/releases/download/v0.1.1/InkPage-PDF-0.1.1-mac-universal.dmg) 或 [ZIP · 220.0 MiB](https://github.com/li1214/InkPage-PDF/releases/download/v0.1.1/InkPage-PDF-0.1.1-mac-universal.zip) | 打开 DMG 或解压 ZIP，把 **InkPage PDF** 拖到「应用程序」 |
+| Windows x64 安装版 | [安装程序 · 124.8 MiB](https://github.com/li1214/InkPage-PDF/releases/download/v0.1.1/InkPage-PDF-0.1.1-win-x64-setup.exe) | 安装到当前用户，关联 `.inkpage` 工程，保留原来的默认 PDF 阅读器 |
+| Windows x64 免安装版 | [ZIP · 157.5 MiB](https://github.com/li1214/InkPage-PDF/releases/download/v0.1.1/InkPage-PDF-0.1.1-win-x64.zip) | 完整解压，运行目录中的 **InkPage PDF.exe** |
 
-请核对来源和 SHA-256 校验值。Mac 构建采用临时签名，未通过 Apple 开发者 ID 签名和公证。Windows 构建没有商业代码签名。系统可能提示无法验证开发者。
+请核对来源和 SHA-256 校验值。Mac 版采用临时签名，未通过 Apple Developer ID 签名和公证。Windows 版没有商业代码签名。系统可能提示无法验证开发者。
+
+本版已在 Apple 芯片 Mac、Intel Mac 和 Windows Server 2025 x64 上实测。Windows 10 和 11 桌面系统尚未单独验证。
 
 ## 从示例开始
 
 1. 选择「打开试试」，或拖入自己的 PDF。
-2. 点击「编辑原文」，选择带边框的客户名称。输入新名称并点击「应用文字」。默认合并同一行内紧邻、样式相近的文字片段。只想改一段时，取消勾选右侧的「合并相邻文字」。可恢复本页原文，也可以逐步撤销。
+2. 点击「编辑原文」，选择带边框的客户名称。输入新名称并点击「应用」。默认合并同一行内紧邻、样式相近的文字片段。只想改一段时，取消勾选右侧的「合并相邻文字」。可恢复本页原文，也可以逐步撤销。
 3. 选择「添加文字」，在签字处旁边点击并输入日期。选择「签名」手写签名后，把笔迹拖到签字处。
 4. **保存工程** 会生成包含原件和可编辑对象的 `.inkpage` 文件，适合下次继续修改。**导出 PDF** 会把修改写入新文档，适合交付。请保留原件并在常用阅读器中复核结果。
 
