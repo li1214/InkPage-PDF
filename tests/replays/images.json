@@ -1,0 +1,12 @@
+[
+  ["expect",{"sample_ready":true}],
+  ["click","new"],
+  ["drop",["test.gif","test.bmp","test.webp","test.avif"],["pdf",304,326]],
+  ["expect",{"marks":4,"busy":false}],
+  ["pick",["透明 图片.PNG"]],
+  ["click","image"],
+  ["expect",{"marks":5,"busy":false}],
+  ["save","图片格式.pdf"],
+  ["click","export"],
+  ["expect",{"dirty":false,"busy":false,"dialog":false}]
+]

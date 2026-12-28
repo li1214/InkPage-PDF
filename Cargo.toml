@@ -1,0 +1,57 @@
+[package]
+name = "inkpage-pdf"
+version = "0.2.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/li1214/InkPage-PDF"
+description = "Offline native desktop PDF editor"
+publish = false
+build = "native/build.rs"
+
+[[bin]]
+name = "inkpage"
+path = "native/main.rs"
+
+[features]
+qa = []
+
+[dependencies]
+anyhow = "1"
+base64 = "0.22"
+flate2 = "1"
+eframe = { version = "=0.38.1", default-features = false, features = ["default_fonts", "clipboard"] }
+image = { version = "=0.25.10", default-features = false, features = ["png", "jpeg", "webp", "gif", "bmp"] }
+libloading = "0.9"
+memchr = "2"
+rfd = { version = "=0.18.0", default-features = false }
+same-file = "1"
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = "1"
+subsetter = { version = "0.2.6", default-features = false }
+tempfile = "3"
+ttf-parser = "0.25"
+unicode-normalization = "0.1"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+eframe = { version = "=0.38.1", default-features = false, features = ["glow"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+eframe = { version = "=0.38.1", default-features = false, features = ["wgpu_no_default_features"] }
+wgpu = { version = "30", default-features = false, features = ["dx12", "wgsl", "std"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation","Win32_Graphics_Gdi","Win32_Graphics_Printing","Win32_UI_Controls_Dialogs","Win32_System_Memory","Win32_UI_WindowsAndMessaging","Win32_System_Threading","Win32_Security"] }
+
+[build-dependencies]
+cc = "1"
+[target.'cfg(target_os = "windows")'.build-dependencies]
+winresource = "0.1"
+
+[profile.release]
+strip = true
+lto = "thin"
+codegen-units = 4
+panic = "unwind"
+
+[profile.dev]
+debug = 1
+[profile.dev.package."*"]
+opt-level = 2
