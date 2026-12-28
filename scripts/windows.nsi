@@ -3,7 +3,7 @@ RequestExecutionLevel user
 ManifestDPIAware true
 SetCompressor /SOLID lzma
 Name "InkPage PDF"
-OutFile "setup.exe"
+OutFile "InkPage-PDF-${VERSION}-win-x64-setup.exe"
 Icon "icon.ico"
 UninstallIcon "icon.ico"
 !include "LogicLib.nsh"
@@ -13,7 +13,8 @@ UninstallIcon "icon.ico"
 !define PRODUCT "Software\${GUID}"
 !define REMOVE "Software\Microsoft\Windows\CurrentVersion\Uninstall\${GUID}"
 !define CLASSES "Software\Classes"
-!define PROGID "InkPage.PDF.Project"
+; Retain the original file class, including existing Windows user choices.
+!define PROGID "InkPage Project"
 InstallDir "$LOCALAPPDATA\Programs\inkpage-desktop"
 InstallDirRegKey HKCU "${PRODUCT}" "InstallLocation"
 VIProductVersion "${VERSION}.0"
@@ -73,10 +74,12 @@ Section "InkPage PDF"
   WriteRegStr HKCU "${REMOVE}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${REMOVE}" "UninstallString" '"$INSTDIR\Uninstall InkPage PDF.exe"'
   WriteRegStr HKCU "${REMOVE}" "QuietUninstallString" '"$INSTDIR\Uninstall InkPage PDF.exe" /S'
+  WriteRegDWORD HKCU "${REMOVE}" "EstimatedSize" ${INSTALLED_KIB}
   WriteRegDWORD HKCU "${REMOVE}" "NoModify" 1
   WriteRegDWORD HKCU "${REMOVE}" "NoRepair" 1
   ; Deliberately leave .pdf and its default reader unchanged.
   WriteRegStr HKCU "${CLASSES}\.inkpage" "" "${PROGID}"
+  WriteRegNone HKCU "${CLASSES}\.inkpage\OpenWithProgids" "${PROGID}"
   WriteRegStr HKCU "${CLASSES}\${PROGID}" "" "InkPage PDF 可编辑工程"
   WriteRegStr HKCU "${CLASSES}\${PROGID}\DefaultIcon" "" '"$INSTDIR\InkPage PDF.exe",0'
   WriteRegStr HKCU "${CLASSES}\${PROGID}\shell\open\command" "" '"$INSTDIR\InkPage PDF.exe" "%1"'
@@ -98,6 +101,8 @@ Section "Uninstall"
   ${If} $0 == "$INSTDIR"
     Delete "$DESKTOP\InkPage PDF.lnk"
     Delete "$SMPROGRAMS\InkPage PDF.lnk"
+    DeleteRegValue HKCU "${CLASSES}\.inkpage\OpenWithProgids" "${PROGID}"
+    DeleteRegKey /ifempty HKCU "${CLASSES}\.inkpage\OpenWithProgids"
     ReadRegStr $1 HKCU "${CLASSES}\.inkpage" ""
     ${If} $1 == "${PROGID}"
       DeleteRegValue HKCU "${CLASSES}\.inkpage" ""

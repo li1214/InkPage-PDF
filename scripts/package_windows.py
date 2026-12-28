@@ -70,8 +70,10 @@ def build():
         shutil.copyfile(ROOT / "assets/icon.ico", scratch / "icon.ico")
         script = (ROOT / "scripts/windows.nsi").read_text(encoding="utf-8")
         (scratch / "setup.nsi").write_text(script, encoding="utf-8-sig")
-        subprocess.run([nsis, "/V3", f"/DVERSION={VERSION}", "setup.nsi"], check=True, cwd=scratch)
-        setup = scratch / "setup.exe"
+        installed_kib = (sum((folder / rel).stat().st_size for rel in files) + 1023) // 1024
+        subprocess.run([nsis, "/V3", f"/DVERSION={VERSION}",
+                        f"/DINSTALLED_KIB={installed_kib}", "setup.nsi"], check=True, cwd=scratch)
+        setup = scratch / (PREFIX + "-setup.exe")
         archive = scratch / "portable.zip"
         with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
             for rel in files:

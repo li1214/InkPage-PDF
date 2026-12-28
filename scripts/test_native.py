@@ -157,7 +157,7 @@ def check_primary(base):
         with Image.open(base / "gdi.png") as surface:
             # The new A4 page is white except for the unsaved text at (70, 200).
             pixels = surface.convert("RGB").crop((60, 175, 360, 275))
-            assert min(pixels.convert("L").getdata()) < 160, "Missing printed text"
+            assert pixels.convert("L").getextrema()[0] < 160, "Missing printed text"
 
 
 def check_more(base):

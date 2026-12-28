@@ -62,7 +62,12 @@ def inventory(folder):
 
 def verify(exe):
     assert os.environ.get("GITHUB_ACTIONS") == "true" and os.environ["RUNNER_OS"] == "Windows"
-    assert inventory(exe.parent) == inventory(ROOT / "release/win-x64")
+    actual = inventory(exe.parent)
+    if os.environ.get("INKPAGE_UPGRADE_FIXTURES") == "1":
+        assert actual.pop(Path("keep my file.pdf")) == (ROOT / "assets/sample.pdf").read_bytes()
+        project = next((ROOT / "test-results/desktop").glob("editor-*/报价修订.inkpage"))
+        assert actual.pop(Path("resources/保留 文件.inkpage")) == project.read_bytes()
+    assert actual == inventory(ROOT / "release/win-x64")
     assert not (exe.parent / "Resources/app.asar").exists()
     with tempfile.TemporaryDirectory(prefix="InkPage Win ") as root:
         data = Path(root) / "演示 文档"
