@@ -235,6 +235,16 @@ fn blank_project_validation_and_print_equivalence() -> Result<()> {
     let raw = files::project(&book)?;
     let b = e.load_project(&raw)?;
     let print = e.export(&b, true)?;
+    let print_doc = e.print_document(print.clone())?;
+    assert_eq!(print_doc.count(), 1);
+    assert!(print_doc.print_size(0)?.0 > 500.);
+    assert!(print_doc.print_size(1).is_err());
+    for (turn, w, h) in [(false, 512, 720), (true, 720, 512)] {
+        let pixels = print_doc.print_pixels(0, turn, w, h)?;
+        assert_eq!(pixels.len(), 4 * w * h);
+        assert!(pixels.iter().any(|&byte| byte < 200));
+    }
+    assert!(print_doc.print_pixels(0, false, 24000, 24000).is_err());
     let source = e.inspect("print.pdf".into(), print, None)?;
     let p = Page::new(0, 0, source.geometry[0]);
     let txt = e.text(&source, &p)?;

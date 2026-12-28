@@ -131,6 +131,15 @@ impl Engine {
         self.remember(&source, doc);
         Ok(source)
     }
+    #[cfg(any(test, windows))]
+    pub fn print_document(&self, pdf: Arc<[u8]>) -> Result<Document> {
+        let mut doc = Document::load(&self.api, pdf)?;
+        ensure!((1..=MAX_PAGES).contains(&doc.count()), "打印文档页数异常。");
+        if unsafe { (self.api.FPDF_GetFormType)(doc.raw) > 0 } {
+            doc.enable_form()
+        }
+        Ok(doc)
+    }
     pub fn render(
         &mut self,
         source: &Arc<Source>,
@@ -205,6 +214,27 @@ impl Document {
             Some(value) => Ok(value),
             None => Ok(flag(&self.save()?)),
         }
+    }
+    #[cfg(any(test, windows))]
+    pub fn print_size(&self, index: usize) -> Result<(f32, f32)> {
+        let geometry = self.page(index)?.geometry()?;
+        Ok(geometry.size(geometry.turn))
+    }
+    #[cfg(any(test, windows))]
+    pub fn print_pixels(
+        &self,
+        index: usize,
+        rotate: bool,
+        width: usize,
+        height: usize,
+    ) -> Result<Vec<u8>> {
+        let page = self.page(index)?;
+        page.pixels(
+            (page.turn() + if rotate { 90 } else { 0 }) % 360,
+            width,
+            height,
+            true,
+        )
     }
     pub fn count(&self) -> usize {
         unsafe { (self.api.FPDF_GetPageCount)(self.raw).max(0) as usize }

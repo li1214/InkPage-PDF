@@ -55,8 +55,6 @@ def prepare(base):
     c.drawString(80, 800, "Locked test page")
     c.save()
 
-
-
     # Reproduce the legacy drop regression on solid backgrounds at four
     # rotations. Pixels are later read back independently from the PDFs.
     image = Image.new("RGBA", (96, 64))
@@ -148,8 +146,17 @@ def check_primary(base):
                 assert "山川生活馆" in text and "2026.09.16" in text
                 assert "栖岸生活馆" not in text
     assert "快捷键验证" in PdfReader(base / "print.pdf").pages[0].extract_text()
+    log = (base / "app.log").read_bytes()
     if sys.platform == "darwin":
-        assert b"INKPAGE_QA_PRINT_CANCEL" in (base / "app.log").read_bytes()
+        assert b"INKPAGE_QA_PRINT_CANCEL" in log
+    if sys.platform == "win32":
+        assert b"INKPAGE_QA_PRINT_CANCEL" in log or b"INKPAGE_QA_NO_PRINTER" in log, log[-500:]
+        print("Print dialog cancelled" if b"INKPAGE_QA_PRINT_CANCEL" in log
+              else "No printer on runner. Checking the GDI memory surface only.", flush=True)
+        with Image.open(base / "gdi.png") as surface:
+            # The new A4 page is white except for the unsaved text at (70, 200).
+            pixels = surface.convert("RGB").crop((60, 175, 360, 275))
+            assert min(pixels.convert("L").getdata()) < 160, "Missing printed text"
 
 
 def check_more(base):

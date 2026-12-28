@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-version="$(node -p 'require("./package.json").version')"
+version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)"
 tag="v$version"
 [[ "$GITHUB_REF" == "refs/tags/$tag" && "$GITHUB_EVENT_NAME" == "push" ]]
 [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]

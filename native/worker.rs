@@ -76,6 +76,8 @@ pub enum Job {
         kind: Save,
         path: Option<PathBuf>,
     },
+    #[cfg(windows)]
+    SystemPrint(Arc<[u8]>, String),
     Sample,
 }
 pub enum Outcome {
@@ -88,6 +90,8 @@ pub enum Outcome {
     Images(Vec<Arc<Picture>>, Option<Point>),
     Written(Save, PathBuf),
     Print(Arc<[u8]>, String),
+    #[cfg(windows)]
+    Printed(bool),
     Sample(Book),
 }
 #[derive(Clone, Copy, Debug)]
@@ -207,6 +211,10 @@ fn perform(e: &mut Engine, job: Job) -> Result<Outcome> {
             })
         }
         Job::Images { paths, center } => Ok(Outcome::Images(pictures::load_batch(&paths)?, center)),
+        #[cfg(windows)]
+        Job::SystemPrint(bytes, title) => {
+            Ok(Outcome::Printed(crate::platform::print(e, bytes, &title)?))
+        }
         Job::Output { book, kind, path } => {
             if kind == Save::Print {
                 return Ok(Outcome::Print(e.export(&book, true)?, book.name.clone()));

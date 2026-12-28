@@ -593,18 +593,25 @@ impl App {
                     Outcome::Print(pdf, title) => {
                         #[cfg(feature = "qa")]
                         self.qa.print_proof(&pdf)?;
-                        let submitted = platform::print(pdf, &title)?;
-                        self.toast(if submitted {
-                            "已提交打印任务"
-                        } else {
-                            "已取消打印"
-                        })
+                        #[cfg(target_os = "macos")]
+                        self.print_result(platform::print(pdf, &title)?);
+                        #[cfg(windows)]
+                        self.run(Job::SystemPrint(pdf, title), "正在处理打印任务…");
                     }
+                    #[cfg(windows)]
+                    Outcome::Printed(submitted) => self.print_result(submitted),
                     Outcome::Sample(_) => unreachable!(),
                 }
             }
         }
         Ok(())
+    }
+    fn print_result(&mut self, submitted: bool) {
+        self.toast(if submitted {
+            "已提交打印任务"
+        } else {
+            "已取消打印"
+        })
     }
     fn launch_search(&mut self, ctx: &egui::Context) {
         let Some(e) = &mut self.editor else { return };

@@ -10,6 +10,7 @@ pub use windows::*;
 use eframe::egui;
 use std::{path::PathBuf, sync::Mutex};
 
+#[cfg_attr(windows, allow(dead_code))]
 #[derive(Debug)]
 pub enum NativeEvent {
     Menu(i32),
@@ -19,6 +20,7 @@ pub enum NativeEvent {
 static INBOX: Mutex<(Vec<NativeEvent>, Option<egui::Context>)> = Mutex::new((Vec::new(), None));
 pub fn connect(ctx: egui::Context) {
     INBOX.lock().unwrap().1 = Some(ctx);
+    #[cfg(target_os = "macos")]
     setup_menu()
 }
 fn post(event: NativeEvent) {

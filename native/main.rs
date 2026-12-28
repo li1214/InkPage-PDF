@@ -4,6 +4,8 @@ mod model;
 mod pdf;
 mod pictures;
 mod platform;
+#[cfg(any(windows, test))]
+mod print_layout;
 #[cfg(test)]
 mod tests;
 mod ui;
@@ -42,6 +44,7 @@ fn font() -> Result<&'static [u8]> {
 }
 fn launch() -> Result<()> {
     use eframe::egui;
+    #[cfg(target_os = "macos")]
     crate::platform::prepare();
     let mut paths = Vec::new();
     for arg in std::env::args_os().skip(1) {
@@ -50,6 +53,10 @@ fn launch() -> Result<()> {
             paths.push(path)
         }
     }
+    #[cfg(all(windows, not(feature = "qa")))]
+    let Some(_session) = platform::acquire(&paths)? else {
+        return Ok(());
+    };
     let bytes = std::fs::read(resources()?.join("icon-small.png"))?;
     let app_icon =
         image::load_from_memory_with_format(&bytes, image::ImageFormat::Png)?.into_rgba8();
@@ -73,7 +80,11 @@ fn launch() -> Result<()> {
     eframe::run_native(
         "InkPage PDF",
         options,
-        Box::new(move |cc| Ok(Box::new(ui::App::new(&cc.egui_ctx, icon, paths)?))),
+        Box::new(move |cc| {
+            #[cfg(windows)]
+            platform::bind_window(cc)?;
+            Ok(Box::new(ui::App::new(&cc.egui_ctx, icon, paths)?))
+        }),
     )
     .map_err(|e| anyhow::anyhow!("{e}"))
 }

@@ -28,6 +28,10 @@ def licenses(package):
         files.append(rust / "profiling.txt")
     elif repo.endswith("/objc2"):
         files.extend([rust / "objc-old.txt", rust / "objc-new.md"])
+    elif package["name"] == "atomig-macro":
+        files.append(rust / "atomig.txt")
+    elif package["name"] == "clipboard-win":
+        files.append(rust / "clipboard-win.txt")
     elif package["name"] == "dispatch":
         # Both SSheldon crates declare MIT. Include the author's MIT text.
         files.append(rust / "objc-old.txt")
