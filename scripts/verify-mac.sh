@@ -2,9 +2,10 @@
 # Compare both redistributables to the tested .app, including the embedded code signature.
 set -euo pipefail
 app='InkPage PDF.app'
-source_app="release/mac-universal/$app"
+dist="${INKPAGE_MAC_DIR:-release}"
+source_app="$dist/mac-universal/$app"
 version="$(node -p 'require("./package.json").version')"
-bundle="release/InkPage-PDF-$version-mac-universal"
+bundle="$dist/InkPage-PDF-$version-mac-universal"
 scratch="$(mktemp -d)"
 mount="$scratch/dmg"
 cleanup() {

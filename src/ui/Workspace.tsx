@@ -8,7 +8,7 @@ export const hints: Record<Tool, string> = {
   select: '拖选原文可复制或高亮，双击新增文字可修改',
   edit: '点击带边框的原文进行修改或删除',
   text: '点击页面，放置一段文字',
-  image: '插入 PNG 或 JPEG 图片',
+  image: '拖入图片或点击图片按钮插入',
   signature: '手写签名可自由移动和缩放',
   pen: '按住鼠标在页面上书写',
   highlight: '拖动框选要高亮的区域',

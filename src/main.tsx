@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import { CircleAlert, CheckCircle2, FileUp, LoaderCircle } from 'lucide-react'
 import { blankBook, uid, type Book } from './core/model'
 import type { FileData } from './core/document'
 import { task } from './services/engine'
 import { closePreviews } from './services/preview'
+import { isImageFile } from './services/image'
 import { Btn, KeyHints, Modal } from './ui/common'
 import { Home, example } from './ui/Home'
 import { Editor, type Work } from './ui/Editor'
@@ -19,7 +20,7 @@ function App() {
   const [error, setError] = useState('')
   const [help, setHelp] = useState(false)
   const [confirm, setConfirm] = useState<{ apply: () => void }>()
-  const [drop, setDrop] = useState(false)
+  const [drop, setDrop] = useState<'document' | 'image' | 'file'>()
   const [pending, setPending] = useState(true)
   const loading = useRef(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -103,24 +104,49 @@ function App() {
       if (command === 'help') setHelp(true)
     }),
   )
+  // While zooming, PDF.js may replace the text layer under a stationary drag.
+  // Accept file drags on entry as well as movement across the new target.
+  function acceptDrag(e: DragEvent<HTMLDivElement>) {
+    if (!e.dataTransfer.types.includes('Files')) return
+    e.preventDefault()
+    if (blocked || document.querySelector('dialog[open]')) {
+      e.dataTransfer.dropEffect = 'none'
+      return
+    }
+    e.dataTransfer.dropEffect = 'copy'
+    const items = Array.from(e.dataTransfer.items).filter((i) => i.kind === 'file')
+    setDrop(
+      items.some((i) => i.type.startsWith('image/'))
+        ? 'image'
+        : items.length && items.every((i) => i.type === 'application/pdf')
+          ? 'document'
+          : 'file',
+    )
+  }
   return (
     <div
       className="app"
       data-platform={window.ink.platform}
-      onDragOver={(e) => {
-        if (e.dataTransfer.types.includes('Files')) {
-          e.preventDefault()
-          if (!blocked && !document.querySelector('dialog[open]')) setDrop(true)
-        }
-      }}
+      data-drop={drop}
+      onDragEnter={acceptDrag}
+      onDragOver={acceptDrag}
       onDragLeave={(e) => {
-        if (!e.relatedTarget) setDrop(false)
+        if (!e.relatedTarget) setDrop(undefined)
+      }}
+      onDropCapture={(e) => {
+        setDrop(undefined)
+        if (blocked || document.querySelector('dialog[open]')) {
+          e.preventDefault()
+          e.stopPropagation()
+        }
       }}
       onDrop={(e) => {
         e.preventDefault()
-        setDrop(false)
-        if (blocked || document.querySelector('dialog[open]')) return
         const files = Array.from(e.dataTransfer.files)
+        if (files.some(isImageFile)) {
+          notice('请先打开 PDF 或新建空白文档，再拖入图片。')
+          return
+        }
         if (files.length) openFiles(() => window.ink.drop(files))
       }}
     >
@@ -160,12 +186,22 @@ function App() {
           </div>
         </div>
       )}
-      {drop && (
-        <div className="drop-screen">
-          <FileUp size={40} />
-          松开以打开文档
-        </div>
-      )}
+      {drop &&
+        (doc && drop !== 'document' ? (
+          <div className="drop-tip">
+            <FileUp size={16} />
+            {doc.book.sources.some((s) => s.signed)
+              ? '文档受数字签名保护，无法插入图片'
+              : drop === 'image'
+                ? '拖到页面上，松开插入图片'
+                : '可插入图片，或打开 PDF 和工程文件'}
+          </div>
+        ) : (
+          <div className="drop-screen">
+            <FileUp size={40} />
+            {drop === 'image' ? '请先打开 PDF 或新建空白文档' : '松开以打开文档'}
+          </div>
+        ))}
       {help && <KeyHints close={() => setHelp(false)} />}
       {error && (
         <Modal title="操作未完成" close={() => setError('')}>

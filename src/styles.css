@@ -1334,6 +1334,26 @@ h4 {
   color: var(--teal);
   font-size: 14px;
 }
+.drop-tip {
+  position: fixed;
+  z-index: 80;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 13px;
+  border-radius: 9px;
+  background: #096e62;
+  color: #fff;
+  box-shadow: var(--float);
+  pointer-events: none;
+}
+.app[data-drop='image'] .paper {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
 .drop-screen {
   background: #ecfaf6f0;
   flex-direction: column;

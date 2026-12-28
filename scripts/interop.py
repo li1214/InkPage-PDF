@@ -73,6 +73,14 @@ def check():
         assert len(PdfReader(base / "提取页面.pdf").pages) == 2
         merged = PdfReader(base / "合并旋转.pdf")
         assert len(merged.pages) == 6 and merged.pages[1].rotation == 90
+    dropped = base / "拖入图片.pdf"
+    if dropped.exists():
+        page = pdfium.PdfDocument(dropped)[0]
+        image = page.render(scale=1).to_pil().convert("RGB")
+        for x, expected in [(160, (204, 51, 102)), (192, (153, 127, 127)), (224, (102, 204, 153))]:
+            assert max(abs(a - b) for a, b in zip(image.getpixel((x, 536)), expected)) <= 3
+        image.save(base / "drop-alpha-render.png")
+        print("PASS  PDFium rendered opaque, half-transparent and clear PNG pixels at the drop position")
     print("PASS  Independent text extraction, page geometry, AcroForm tree, values and widget appearances")
 
 

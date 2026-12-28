@@ -1,4 +1,5 @@
 import { session } from './session.mjs'
+import { verifyDrops } from './drop.mjs'
 import assert from 'node:assert/strict'
 import { readFile, writeFile, copyFile, readdir } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
@@ -368,6 +369,7 @@ try {
     assert.equal(await layers.last().textContent(), '山川生活馆')
     console.log('PASS  macOS open-file during a modal, unsaved guard, original text deletion and restoration')
   }
+  await verifyDrops({ win, click, shot, ready, save, file, count })
   assert.equal(
     win.workers().filter((w) => w.url().endsWith('/pdf.worker.mjs')).length,
     1,

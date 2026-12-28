@@ -161,6 +161,8 @@ export function KeyHints({ close }: { close: () => void }) {
         <br />
         <b>导出 PDF</b> 会把本次修改写入页面，适合发给其他人。原文替换不具备安全脱敏能力。
         <br />
+        <b>插入图片</b> 可将 PNG、JPEG 等图片直接拖到页面上，松开后拖动图片或缩放右下角手柄。
+        <br />
         <b>编辑原文</b> 适用于可识别的文本对象。它使用内置字体，扫描图、转曲文字和部分复杂排版无法直接改字。
       </div>
       <div className="modal-footer">

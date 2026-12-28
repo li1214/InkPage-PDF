@@ -24,13 +24,15 @@ import {
   tools,
   uid,
   updatePage,
+  viewSize,
+  type Point,
   type Book,
   type Mark,
   type Tool,
 } from '../core/model'
 import { begin, transact } from '../core/history'
 import { joinBooks, guardBook } from '../core/document'
-import { imageMark } from '../services/image'
+import { dropPoint, imageAccept, imageMark, isImageFile } from '../services/image'
 import { task } from '../services/engine'
 import type { Hit } from '../services/preview'
 import { Btn, cmd, Divider, icons, shift } from './common'
@@ -233,6 +235,35 @@ export function Editor({ initial, modified, work, setDirty, notice, home, open, 
       notice((kind === 'project' ? '已保存工程 · ' : '已导出 · ') + file)
     })
   }
+  function insertImages(files: File[], point?: Point) {
+    if (signed) return notice('文档受数字签名保护，仅供阅读，无法插入图片。')
+    if (!files.length || blocked || dialog) return
+    if (!files.every(isImageFile)) return notice('请将图片与 PDF 或工程文件分开拖入。')
+    void work('正在插入图片', async () => {
+      if (files.length > 100 || files.reduce((sum, f) => sum + f.size, 0) > 128 * 1024 * 1024)
+        throw new Error('一次最多插入 100 张图片，总大小不超过 128 MB。')
+      const images: Mark[] = []
+      const view = viewSize(page)
+      const start = point ?? { x: view.width / 2, y: view.height / 2 }
+      // Decode sequentially, then commit the entire drop as one undoable edit.
+      // Stagger towards the page interior so several pictures can be selected.
+      const step = Math.min(14, (Math.min(view.width, view.height) * 0.25) / Math.max(1, files.length - 1))
+      let bytes = 0
+      for (const file of files) {
+        const mark = await imageMark(file, page, start)
+        // Offset only after fitting the first position to the page. Otherwise
+        // equally sized files dropped at a corner all snap to the same point.
+        const offset = images.length * step
+        mark.x += start.x > view.width / 2 ? -offset : offset
+        mark.y += start.y > view.height / 2 ? -offset : offset
+        bytes += mark.image!.length
+        if (bytes > 128 * 1024 * 1024) throw new Error('图片合计过大，请分批插入。')
+        images.push(constrain(mark, page))
+      }
+      change(updatePage(book, id, { marks: [...page.marks, ...images] }))
+      select(images.at(-1)!.id)
+    })
+  }
   function chooseTool(next: Tool) {
     if (signed && next !== 'select') return
     if (next === 'image') {
@@ -355,7 +386,22 @@ export function Editor({ initial, modified, work, setDirty, notice, home, open, 
     return () => window.removeEventListener('keydown', key)
   })
   return (
-    <div className="editor">
+    <div
+      className="editor"
+      onDrop={(e) => {
+        const files = Array.from(e.dataTransfer.files)
+        if (!files.some(isImageFile)) return
+        // Consume images here so the outer document drop handler never tries
+        // to open them as PDF or InkPage files.
+        e.preventDefault()
+        e.stopPropagation()
+        const paper = e.target instanceof Element ? e.target.closest('.paper') : null
+        insertImages(
+          files,
+          dropPoint(viewSize(page), paper?.getBoundingClientRect(), { x: e.clientX, y: e.clientY }),
+        )
+      }}
+    >
       <header className="title">
         <div className="row doc-heading">
           <Btn label="返回首页" icon={Home} onClick={home} />
@@ -522,12 +568,12 @@ export function Editor({ initial, modified, work, setDirty, notice, home, open, 
         type="file"
         ref={image}
         hidden
-        accept="image/png,image/jpeg"
+        accept={imageAccept}
         aria-label="选择图片"
         onChange={(e) => {
           const file = e.target.files?.[0]
           e.target.value = ''
-          if (file) void work('正在读取图片', async () => add(await imageMark(file, page)))
+          if (file) insertImages([file])
         }}
       />
       {dialog?.kind === 'text' && (
