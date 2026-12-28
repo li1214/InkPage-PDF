@@ -294,9 +294,9 @@ export function Editor({ initial, modified, work, setDirty, notice, home, open, 
       if (e.target instanceof HTMLElement && e.target.matches('input,textarea,[contenteditable=true]')) return
       const key = e.key.toLowerCase()
       if (e.metaKey || e.ctrlKey) {
-        if (key === 'z') {
+        if (key === 'z' || (key === 'y' && window.ink.platform === 'win32')) {
           e.preventDefault()
-          travel(e.shiftKey ? 'redo' : 'undo')
+          travel(e.shiftKey || key === 'y' ? 'redo' : 'undo')
         }
         if (key === 'd') {
           e.preventDefault()

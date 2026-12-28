@@ -13,9 +13,12 @@ import { basename, extname, join, resolve, sep } from 'node:path'
 import { readFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { Files, allowed, atomicWrite, safeName, validateOutput } from './files'
+import { windowsDocuments } from './windows'
 import type { Command, Recent, SaveKind } from '../src/bridge'
 
 const title = 'InkPage PDF'
+const mac = process.platform === 'darwin'
+const windows = process.platform === 'win32'
 const start = 'inkpage://local/index.html'
 const files = new Files()
 let win: BrowserWindow | null = null
@@ -29,14 +32,24 @@ protocol.registerSchemesAsPrivileged([
     privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true },
   },
 ])
+function enqueue(paths: string[]) {
+  waiting.push(...paths)
+  if (ready && win) {
+    if (win.isMinimized()) win.restore()
+    win.show()
+    win.focus()
+    if (paths.length) send('external')
+  }
+}
+const primary = !windows || app.requestSingleInstanceLock()
+if (windows && primary) {
+  app.setAppUserModelId('io.github.li1214.inkpagepdf')
+  enqueue(windowsDocuments(process.argv.slice(1)))
+  app.on('second-instance', (_event, argv) => enqueue(windowsDocuments(argv.slice(1))))
+}
 app.on('open-file', (event, path) => {
   event.preventDefault()
-  if (!allowed(path)) return
-  waiting.push(path)
-  if (ready) {
-    win?.show()
-    send('external')
-  }
+  if (allowed(path)) enqueue([path])
 })
 app.on('window-all-closed', () => app.quit())
 function send(command: Command) {
@@ -139,7 +152,7 @@ function registerHandlers() {
   ipcMain.on('dirty', (e, value) => {
     if (valid(e)) {
       modified = !!value
-      win?.setDocumentEdited(modified)
+      if (mac) win?.setDocumentEdited(modified)
     }
   })
 }
@@ -150,8 +163,9 @@ function menu() {
     click: () => send(command),
   })
   const rule = { type: 'separator' } as const
-  const template: MenuItemConstructorOptions[] = [
-    {
+  const template: MenuItemConstructorOptions[] = []
+  if (mac)
+    template.push({
       label: title,
       submenu: [
         { label: '关于 ' + title, role: 'about' },
@@ -162,7 +176,8 @@ function menu() {
         rule,
         { label: '退出 ' + title, role: 'quit' },
       ],
-    },
+    })
+  template.push(
     {
       label: '文件',
       submenu: [
@@ -181,7 +196,7 @@ function menu() {
       label: '编辑',
       submenu: [
         item('撤销', 'CmdOrCtrl+Z', 'undo'),
-        item('重做', 'CmdOrCtrl+Shift+Z', 'redo'),
+        item('重做', windows ? 'Ctrl+Y' : 'CmdOrCtrl+Shift+Z', 'redo'),
         rule,
         { role: 'cut', label: '剪切' },
         { role: 'copy', label: '拷贝' },
@@ -201,15 +216,16 @@ function menu() {
         { label: '切换全屏', role: 'togglefullscreen' },
       ],
     },
-    {
+  )
+  if (mac)
+    template.push({
       label: '窗口',
       submenu: [
         { label: '最小化', role: 'minimize' },
         { label: '缩放', role: 'zoom' },
       ],
-    },
-    { label: '帮助', submenu: [item('快捷键和操作说明', 'CmdOrCtrl+/', 'help')] },
-  ]
+    })
+  template.push({ label: '帮助', submenu: [item('快捷键和操作说明', 'CmdOrCtrl+/', 'help')] })
   Menu.setApplicationMenu(Menu.buildFromTemplate(template))
 }
 async function startApp() {
@@ -263,8 +279,10 @@ async function startApp() {
     minHeight: 650,
     show: false,
     backgroundColor: '#f7f8fa',
-    titleBarStyle: 'hiddenInset',
-    trafficLightPosition: { x: 18, y: 19 },
+    ...(mac
+      ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 18, y: 19 } }
+      : { autoHideMenuBar: true, useContentSize: true }),
+
     webPreferences: {
       preload: join(__dirname, 'preload.cjs'),
       nodeIntegration: false,
@@ -298,10 +316,12 @@ async function startApp() {
   win.once('ready-to-show', () => win?.show())
   await win.loadURL(start)
 }
-app
-  .whenReady()
-  .then(startApp)
-  .catch((e) => {
-    dialog.showErrorBox('启动失败', String(e))
-    app.quit()
-  })
+if (!primary) app.quit()
+else
+  app
+    .whenReady()
+    .then(startApp)
+    .catch((e) => {
+      dialog.showErrorBox('启动失败', String(e))
+      app.quit()
+    })

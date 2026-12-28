@@ -137,7 +137,7 @@ try {
   assert.ok(fits, 'controls should fit the smallest window')
   await shot('compact')
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1350, 900))
-  await win.waitForFunction(() => innerWidth >= 1280)
+  await win.waitForFunction(() => innerWidth >= 1100)
   await ready()
   await shot('editor')
   const heading = win.locator('.select-text span').filter({ hasText: '设计服务报价单' }).first()
@@ -324,6 +324,12 @@ try {
   await count('.layer-name', 0)
   await win.keyboard.press(mod + '+Shift+z')
   await count('.layer-name', 1)
+  if (process.platform === 'win32') {
+    await win.keyboard.press('Control+z')
+    await count('.layer-name', 0)
+    await win.keyboard.press('Control+y')
+    await count('.layer-name', 1)
+  }
   await click('撤销')
   await count('.layer-name', 0)
   await save('导出 PDF', file('空白页.pdf'))

@@ -20,6 +20,7 @@ function App() {
   const [help, setHelp] = useState(false)
   const [confirm, setConfirm] = useState<{ apply: () => void }>()
   const [drop, setDrop] = useState(false)
+  const [pending, setPending] = useState(true)
   const loading = useRef(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const notice = useCallback((text: string) => {
@@ -72,17 +73,30 @@ function App() {
   useEffect(() => {
     window.ink.dirty(dirty)
   }, [dirty])
+  // An Explorer or Finder request can arrive during a save or a modal edit.
+  // Keep it in the main process until the operation has finished.
   useEffect(() => {
-    openFiles(() => window.ink.pending())
-  }, [])
+    if (!pending || blocked || loading.current) return
+    const receive = () => {
+      if (document.querySelector('dialog[open]') || loading.current) return
+      setPending(false)
+      openFiles(() => window.ink.pending())
+    }
+    const modal = document.querySelector('dialog[open]')
+    if (!modal) return receive()
+    const observer = new MutationObserver(receive)
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['open'],
+    })
+    return () => observer.disconnect()
+  }, [pending, blocked, dirty])
   useEffect(() =>
     window.ink.listen((command) => {
-      if (command === 'external' && (blocked || document.querySelector('dialog[open]'))) {
-        notice('请先完成当前操作，再打开其他文件。')
-        return
-      }
+      if (command === 'external') return setPending(true)
       if (blocked || document.querySelector('dialog[open]')) return
-      if (command === 'external') openFiles(() => window.ink.pending())
       if (command === 'open') open()
       if (command === 'home') home()
       if (command === 'blank') blank()

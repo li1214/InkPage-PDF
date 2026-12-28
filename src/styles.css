@@ -300,6 +300,13 @@ h4 {
   background: #fbfcfc;
   border-bottom: 1px solid var(--line);
 }
+[data-platform='win32'] {
+  font-family: 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', InkText, sans-serif;
+}
+[data-platform='win32'] .title {
+  -webkit-app-region: no-drag;
+  padding-left: 16px;
+}
 .title .row {
   min-width: 0;
 }

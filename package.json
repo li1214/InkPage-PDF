@@ -17,6 +17,8 @@
     "check": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
     "test:app": "npm run build && node tests/desktop.mjs",
+    "dist:win": "npm run build && electron-builder --config packaging.cjs --win --x64 --publish never",
+    "test:packaged:win": "node tests/windows.mjs",
     "dist:mac": "npm run build && electron-builder --config packaging.cjs --mac --universal --publish never",
     "test:packaged:mac": "INKPAGE_EXECUTABLE='release/mac-universal/InkPage PDF.app/Contents/MacOS/InkPage PDF' INKPAGE_RESULTS=test-results/packaged node tests/desktop.mjs",
     "format": "prettier --write src desktop scripts/*.mjs tests packaging.cjs",

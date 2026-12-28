@@ -9,6 +9,29 @@ import { begin, transact } from '../src/core/history'
 import { loadProject, saveProject } from '../src/core/project'
 import { PDFDocument } from 'pdf-lib'
 import { inspectPdf } from '../src/core/document'
+import { windowsDocuments } from '../desktop/windows'
+
+test('Explorer arguments include only explicit local PDF or project paths', () => {
+  const pdf = String.raw`C:\项目 和合同\一页.PDF`
+  const project = String.raw`D:\Documents\工作.inkpage`
+  assert.deepEqual(
+    windowsDocuments([
+      '--user-data-dir=C:\\profile.pdf',
+      'https://example.com/document.pdf',
+      'data:text/plain,.pdf',
+      String.raw`\\host\share\unknown.pdf`,
+      String.raw`C:\main.txt:extra.pdf`,
+      'foo.inkpage',
+      'file.PDF.exe',
+      pdf,
+      project,
+      pdf,
+    ]),
+    [pdf, project],
+  )
+  assert.equal(safeName('CON.pdf', 'project'), '_CON.inkpage')
+  assert.equal(safeName('Lpt1.test', 'pdf'), '_Lpt1.test.pdf')
+})
 
 test('save guards source identity including hard links, extension, and partial output', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'inkpage-files-'))

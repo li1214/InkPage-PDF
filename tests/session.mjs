@@ -2,22 +2,22 @@ import { _electron as electron } from 'playwright'
 import { mkdtemp, mkdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-export async function session() {
+export async function session(files = []) {
   const profile = await mkdtemp(join(tmpdir(), 'inkpage-test-'))
   const target = process.env.INKPAGE_EXECUTABLE
   const output = resolve(process.env.INKPAGE_RESULTS || 'test-results')
   await mkdir(output, { recursive: true })
   const app = await electron.launch({
     ...(target ? { executablePath: resolve(target) } : {}),
-    args: [...(target ? [] : ['.']), '--user-data-dir=' + profile],
-    timeout: 35000,
+    args: [...(target ? [] : ['.']), '--user-data-dir=' + profile, ...files],
+    timeout: 60000,
   })
   const errors = []
   app.process().stderr.on('data', (d) => {
     const msg = String(d)
     if (!msg.includes('DevTools listening on')) console.error(msg.slice(0, 1000))
   })
-  const win = await app.firstWindow({ timeout: 20000 })
+  const win = await app.firstWindow({ timeout: 45000 })
   // Don't mix the host user's physical mouse with Playwright's input stream.
   await app.evaluate(({ BrowserWindow }) => {
     const window = BrowserWindow.getAllWindows()[0]

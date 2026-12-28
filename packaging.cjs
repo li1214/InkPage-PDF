@@ -28,5 +28,26 @@ module.exports = {
       { x: 409, y: 180, type: 'link', path: '/Applications' },
     ],
   },
+  win: {
+    target: ['nsis', 'zip'],
+    icon: 'assets/icon.png',
+    requestedExecutionLevel: 'asInvoker',
+    signExecutable: false,
+    artifactName: 'InkPage-PDF-${version}-win-${arch}.${ext}',
+    fileAssociations: [
+      { ext: 'inkpage', name: 'InkPage Project', description: 'InkPage PDF 可编辑工程', role: 'Editor' },
+    ],
+  },
+  nsis: {
+    oneClick: true,
+    perMachine: false,
+    runAfterFinish: false,
+    createDesktopShortcut: true,
+    createStartMenuShortcut: true,
+    packElevateHelper: false,
+    deleteAppDataOnUninstall: false,
+    installerLanguages: ['zh_CN', 'en_US'],
+    artifactName: 'InkPage-PDF-${version}-win-${arch}-setup.${ext}',
+  },
   publish: null,
 }

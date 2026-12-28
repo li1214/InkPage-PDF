@@ -27,7 +27,10 @@ export function safeName(title: string, kind: SaveKind) {
     .replace(/[\\/:*?"<>|\x00-\x1f]/g, '_')
     .slice(0, 70)
     .trim()
-  return (name || '未命名文档') + (kind === 'pdf' ? '.pdf' : '.inkpage')
+  const clean = name.replace(/[. ]+$/, '') || '未命名文档'
+  // Windows interprets these stems as devices even with an extension.
+  const stem = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(clean) ? '_' + clean : clean
+  return stem + (kind === 'pdf' ? '.pdf' : '.inkpage')
 }
 export function validateOutput(kind: SaveKind, data: Uint8Array) {
   if (
