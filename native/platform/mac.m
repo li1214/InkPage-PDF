@@ -157,6 +157,8 @@ void ink_menu(void) {
         NSApp.mainMenu = bar;
     }
 }
+double ink_click_interval(void) { return NSEvent.doubleClickInterval; }
+
 bool ink_pointer(double *x, double *y) {
     NSWindow *window=NSApp.mainWindow;
     NSView *view=window.contentView;
@@ -168,6 +170,36 @@ bool ink_pointer(double *x, double *y) {
 }
 
 #ifdef INKPAGE_QA
+// Exercise the registered AppKit drop destination and winit file conversion.
+// A uniquely named pasteboard never replaces the user's clipboard.
+@interface InkTestDrag : NSObject
+@property (strong) NSPasteboard *draggingPasteboard;
+@end
+@implementation InkTestDrag
+@end
+
+bool ink_test_drop(const char *file) {
+    @autoreleasepool {
+        NSString *path=[NSString stringWithUTF8String:file];
+        if (!path || ![NSFileManager.defaultManager fileExistsAtPath:path]) return false;
+        for (NSWindow *window in NSApp.windows) {
+            id<NSDraggingDestination> target=(id)window.delegate;
+            if (!window.visible || ![(NSObject *)target respondsToSelector:@selector(performDragOperation:)]) continue;
+            InkTestDrag *sender=[InkTestDrag new];
+            NSPasteboard *board=[NSPasteboard pasteboardWithUniqueName];
+            sender.draggingPasteboard=board;
+            [board writeObjects:@[[NSURL fileURLWithPath:path]]];
+            id<NSDraggingInfo> info=(id)sender;
+            BOOL ok=[target draggingEntered:info] && [target prepareForDragOperation:info]
+                    && [target performDragOperation:info];
+            if (ok) [target concludeDragOperation:info];
+            [board releaseGlobally];
+            if (ok) fprintf(stderr,"INKPAGE_QA_FILE_URL_DROP\n");
+            return ok;
+        }
+        return false;
+    }
+}
 void ink_test_menu(int32_t tag) {
     for (NSMenuItem *item in NSApp.mainMenu.itemArray) {
         NSInteger idx=[item.submenu indexOfItemWithTag:tag];

@@ -133,25 +133,43 @@ impl Text {
         (text, rects)
     }
     pub fn search(&self, needle: &str) -> Vec<Rect> {
-        if needle.is_empty() {
+        let needle = needle.trim();
+        if needle.is_empty() || needle.contains(['\0', '\n', '\r']) {
             return vec![];
         }
-        let mut buf = String::new();
-        let mut offsets = vec![];
+        let mut buf = String::with_capacity(self.glyphs.len());
+        let mut offsets = Vec::with_capacity(self.glyphs.len());
+        let mut last = None;
         for (i, g) in self.glyphs.iter().enumerate() {
+            // Producers sometimes encode tabular text with one synthetic space,
+            // or no separator at all. Never join distant columns or baselines.
+            if g.ch.is_control() {
+                last = None
+            } else if !g.ch.is_whitespace() && g.rect.valid() {
+                if last.is_some_and(|prev| separated(prev, g)) {
+                    buf.push('\0');
+                }
+                last = Some(g);
+            }
             if g.ch.is_ascii() {
                 buf.push(g.ch.to_ascii_lowercase());
             } else {
-                let mut tmp = [0; 4];
-                buf.push_str(&fold(g.ch.encode_utf8(&mut tmp)))
+                // Feed the normalizer straight into the page buffer. Keep byte
+                // offsets even when a single ligature expands to several letters.
+                buf.extend(
+                    std::iter::once(g.ch)
+                        .nfkc()
+                        .map(|c| if c == '⻚' { '页' } else { c })
+                        .flat_map(char::to_lowercase),
+                )
             }
-            offsets.resize(buf.len(), i)
+            offsets.resize(buf.len(), i as u32)
         }
         buf.match_indices(needle)
             .take(2000)
             .filter_map(|(i, term)| {
-                let a = offsets[i];
-                let b = offsets[i + term.len() - 1];
+                let a = offsets[i] as usize;
+                let b = offsets[i + term.len() - 1] as usize;
                 self.glyphs[a..=b]
                     .iter()
                     .map(|g| g.rect)
@@ -161,6 +179,28 @@ impl Text {
             .collect()
     }
 }
+fn separated(first: &Glyph, second: &Glyph) -> bool {
+    if first.turn != second.turn {
+        return true;
+    }
+    let (a, b) = (first.rect, second.rect);
+    let union = a.union(b);
+    let (size, gap, baseline) = if first.turn % 180 == 0 {
+        (
+            a.height.max(b.height),
+            union.width - a.width - b.width,
+            (a.center().y - b.center().y).abs(),
+        )
+    } else {
+        (
+            a.width.max(b.width),
+            union.height - a.height - b.height,
+            (a.center().x - b.center().x).abs(),
+        )
+    };
+    gap > size * 1.1 || baseline > size * 0.79
+}
+
 struct TextHandle<'a> {
     api: &'a Api,
     raw: Ptr,
@@ -305,5 +345,112 @@ impl LoadedPage<'_> {
             }
         }
         Ok(runs)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn character(ch: char, x: f32, y: f32) -> Glyph {
+        Glyph {
+            ch,
+            rect: Rect::new(x, y, 16., 16.),
+            turn: 0,
+        }
+    }
+    #[test]
+    fn normalized_and_rotated_search() {
+        let mut text = Text {
+            glyphs: "本⻚⾦额⼯作室ＡＢＣﬃ"
+                .chars()
+                .enumerate()
+                .map(|(i, c)| character(c, 16. * i as f32, 60.))
+                .collect(),
+            runs: vec![],
+        };
+        assert_eq!(
+            text.search("本页金额工作室"),
+            [Rect::new(0., 60., 112., 16.)]
+        );
+        assert_eq!(text.search("abcffi"), [Rect::new(112., 60., 64., 16.)]);
+        assert!(text.search("  ").is_empty());
+        text.glyphs = "原文原文"
+            .chars()
+            .enumerate()
+            .map(|(i, ch)| Glyph {
+                turn: 90,
+                ..character(ch, 22., 200. - i as f32 * 16.)
+            })
+            .collect();
+        assert_eq!(
+            text.search("原文"),
+            [
+                Rect::new(22., 184., 16., 32.),
+                Rect::new(22., 152., 16., 32.)
+            ]
+        );
+        text.glyphs[1].turn = 0;
+        assert_eq!(text.search("原文").len(), 1);
+    }
+    #[test]
+    fn do_not_join_columns_or_lines() {
+        let mut text = Text {
+            glyphs: vec![character('签', 12., 10.), character('名', 292., 10.)],
+            runs: vec![],
+        };
+        assert!(text.search("签名").is_empty());
+        text.glyphs.insert(1, character(' ', 28., 10.));
+        assert!(text.search("签 名").is_empty());
+        text.glyphs[2] = character('名', 42., 40.);
+        assert!(text.search("签 名").is_empty());
+        text.glyphs[2] = character('名', 42., 10.);
+        assert_eq!(text.search("签 名").len(), 1);
+        text.glyphs[1] = character('\n', 28., 10.);
+        assert!(text.search("签名").is_empty());
+    }
+    #[test]
+    fn adjacent_objects_keep_identity_and_styles() {
+        let run = |x, index, content: &str| Run {
+            rect: Rect::new(x, 40., 16., 18.),
+            text: content.into(),
+            turn: 0,
+            size: 16.,
+            bold: false,
+            color: [0, 0, 0],
+            indexes: vec![index],
+        };
+        let original = [
+            run(20., 3, "松"),
+            run(36., 4, "岚"),
+            run(52., 5, "工作室  "),
+        ];
+        let combined = group_runs(&original, &[], true);
+        assert_eq!(combined.len(), 1);
+        assert_eq!(combined[0].text, "松岚工作室");
+        assert_eq!(combined[0].indexes, [3, 4, 5]);
+        assert_eq!(original[2].text, "工作室  ");
+        assert_eq!(group_runs(&original, &[4], true).len(), 2);
+        assert_eq!(group_runs(&original, &[], false).len(), 3);
+        for changed in [
+            Run {
+                bold: true,
+                ..original[1].clone()
+            },
+            Run {
+                turn: 90,
+                ..original[1].clone()
+            },
+            Run {
+                color: [0, 50, 0],
+                ..original[1].clone()
+            },
+            run(85., 4, "岚"),
+        ] {
+            assert_eq!(
+                group_runs(&[original[0].clone(), changed], &[], true).len(),
+                2
+            )
+        }
     }
 }

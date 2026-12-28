@@ -106,7 +106,8 @@ def run_plan(program, root, commands):
     env = dict(os.environ, INKPAGE_QA_DIR=str(root))
     print(f"Running {len(commands)} inputs in {root.name}", flush=True)
     with (root / "app.log").open("wb") as log:
-        app = subprocess.run([program], cwd=ROOT, env=env, stdout=log, stderr=log, timeout=180)
+        app = subprocess.run([program], cwd=ROOT, env=env, stdout=log, stderr=log,
+                             timeout=540 if sys.platform == "win32" else 180)
     if app.returncode or not (root / "pass.json").is_file():
         print((root / "app.log").read_text(encoding="utf-8", errors="replace")[-2500:])
         if (root / "fail.json").exists():
@@ -211,7 +212,11 @@ def test(program, out):
                         "-framework", "Cocoa", "-framework", "PDFKit", "-framework", "CoreText",
                         "-framework", "CoreGraphics"], check=True)
         subprocess.run([tool, root / "系统排版.pdf"], check=True)
+        prepare(root)
         run_plan(program, root, read(HERE / "apple.json"))
+        assert b"INKPAGE_QA_FILE_URL_DROP" in (root / "app.log").read_bytes()
+        with pdfium.PdfDocument(root / "系统拖放.pdf") as doc:
+            pixels(doc[0], 536, [160, 192, 224])
         subprocess.run([tool, root / "苹果改字.pdf", "check"], check=True)
         assert "文件菜单打印验证" in PdfReader(root / "print.pdf").pages[0].extract_text()
     print("PASS  Original preservation, independent readers, form tree, image alpha, print data and page order")

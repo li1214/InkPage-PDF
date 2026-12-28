@@ -40,3 +40,15 @@ echo "PASS  Universal app, DMG, ZIP, resource and signature checks"
 xcrun clang -fobjc-arc tests/mac-launch.m -o "$scratch/launch" -framework Cocoa -framework CoreGraphics
 "$scratch/launch" "$mount/$app/Contents/MacOS/InkPage PDF" "$scratch/profile" "$PWD/assets/sample.pdf"
 echo "PASS  Mounted DMG opened a PDF and exited"
+# Exercise Launch Services on the actual bundle when the fixture is available.
+if [[ -d test-results/desktop ]]; then
+  project="$(find test-results/desktop -name '报价修订.inkpage' -print -quit)"
+  if [[ -n "$project" ]]; then
+    mkdir "$scratch/open-profile"
+    cp "$project" "$scratch/报价修订.inkpage"
+    xcrun clang -fobjc-arc tests/mac-open.m -o "$scratch/open" -framework Cocoa
+    "$scratch/open" "$(cd "$source_app" && pwd -P)" "$scratch/open-profile" \
+        "$PWD/assets/sample.pdf" "$scratch/报价修订.inkpage"
+    echo "PASS  Cold and warm Launch Services file opens"
+  fi
+fi

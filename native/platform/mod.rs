@@ -19,9 +19,9 @@ pub enum NativeEvent {
 }
 static INBOX: Mutex<(Vec<NativeEvent>, Option<egui::Context>)> = Mutex::new((Vec::new(), None));
 pub fn connect(ctx: egui::Context) {
-    INBOX.lock().unwrap().1 = Some(ctx);
     #[cfg(target_os = "macos")]
-    setup_menu()
+    setup_menu(&ctx);
+    INBOX.lock().unwrap().1 = Some(ctx);
 }
 fn post(event: NativeEvent) {
     let mut q = INBOX.lock().unwrap();

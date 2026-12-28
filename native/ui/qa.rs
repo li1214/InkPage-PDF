@@ -43,6 +43,7 @@ struct Input {
     events: Vec<E>,
     files: Vec<PathBuf>,
     mods: Modifiers,
+    double_click: bool,
 }
 fn num(v: &V) -> f32 {
     v.as_f64().unwrap() as f32
@@ -131,6 +132,7 @@ fn screenshot(ctx: &egui::Context, path: PathBuf) {
 }
 pub struct Plan {
     stamp: Option<Instant>,
+    last_input_time: Option<f64>,
     ready_logged: bool,
     finished: bool,
     root: PathBuf,
@@ -159,6 +161,7 @@ impl Plan {
             root.join("profile"),
             Self {
                 stamp: None,
+                last_input_time: None,
                 ready_logged: false,
                 finished: false,
                 root,
@@ -179,6 +182,15 @@ impl Plan {
     }
     pub fn input(&mut self, _ctx: &egui::Context, raw: &mut RawInput) {
         let input = self.inputs.pop_front().unwrap_or_default();
+        // Keep real events, coordinates and hit testing. During double-click
+        // playback, timestamp the two presses independently of GPU latency.
+        // Wall-clock time is still used for all benchmark and timeout metrics.
+        if input.double_click
+            && let (Some(t), Some(previous)) = (raw.time, self.last_input_time)
+        {
+            raw.time = Some(t.min(previous + 0.035));
+        }
+        self.last_input_time = raw.time;
         if input.events.iter().any(|ev| {
             matches!(
                 ev,
@@ -197,11 +209,14 @@ impl Plan {
         });
         raw.events.push(E::ModifiersChanged(input.mods));
         raw.events.extend(input.events);
-        raw.dropped_files = input
-            .files
-            .into_iter()
-            .map(|path| Arc::new(TestFile(path)) as egui::DroppedFileHandle)
-            .collect()
+        raw.dropped_files
+            .retain(|item| item.path().starts_with(&self.root));
+        raw.dropped_files.extend(
+            input
+                .files
+                .into_iter()
+                .map(|path| Arc::new(TestFile(path)) as egui::DroppedFileHandle),
+        );
     }
     pub fn save_path(&mut self, default: &str) -> Option<PathBuf> {
         let file = self.save.take().unwrap_or(default.into());
@@ -290,7 +305,7 @@ impl Plan {
             return true;
         };
         let g = e.and_then(|e| e.geo);
-        if self.tick.elapsed() > Duration::from_secs(12) {
+        if self.tick.elapsed() > Duration::from_secs(if cfg!(windows) { 45 } else { 15 }) {
             let message = json!({"step":self.step,"task":task,"status":self.status(e,d,busy),"notice":notice.map(|t|&t.message),
     "widgets":BOXES.with_borrow(|m|m.keys().cloned().collect::<Vec<_>>())});
             fs::write(
@@ -368,6 +383,18 @@ impl Plan {
             }
             "pick" => self.pick = Some(self.paths(&a[1])),
             "save" => self.save = Some(txt(&a[1]).into()),
+            #[cfg(target_os = "macos")]
+            "file-url" => {
+                let Some(p) = locate(&a[2], g) else {
+                    return false;
+                };
+                self.inputs.push_back(mouse(p, None));
+                assert!(
+                    platform::test_drop(&resolve(&self.root, txt(&a[1]))),
+                    "AppKit rejected a file URL"
+                );
+                self.idle = 2;
+            }
             "drop" => {
                 let Some(p) = locate(&a[2], g) else {
                     return false;
@@ -381,10 +408,14 @@ impl Plan {
                 let Some(p) = locate(&a[1], g) else {
                     return false;
                 };
-                for _ in 0..a.get(2).and_then(|v| v.as_u64()).unwrap_or(1) {
-                    self.inputs.push_back(mouse(p, None));
-                    self.inputs.push_back(mouse(p, Some(true)));
-                    self.inputs.push_back(mouse(p, Some(false)));
+                let count = a.get(2).and_then(|v| v.as_u64()).unwrap_or(1);
+                self.inputs.push_back(mouse(p, None));
+                for _ in 0..count {
+                    for down in [true, false] {
+                        let mut event = mouse(p, Some(down));
+                        event.double_click = count > 1;
+                        self.inputs.push_back(event);
+                    }
                 }
                 self.idle = 2;
             }

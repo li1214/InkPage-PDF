@@ -276,3 +276,62 @@ fn blank_project_validation_and_print_equivalence() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+fn chinese_font_contains_visible_shapes_and_rejects_missing_characters() -> Result<()> {
+    let _guard = LIBRARY.lock().unwrap_or_else(|e| e.into_inner());
+    let mut engine = Engine::new()?;
+    let mut b = Book::blank();
+    let mut mark = Mark::new(Kind::Text, 0, Rect::new(20., 20., 510., 25.), [0, 0, 0]);
+    mark.text = "青屿设计服务报价单示例文档中文编辑器兰州金额签名".to_string();
+    mark.size = 20.;
+    Arc::make_mut(&mut b.pages[0]).marks.push(mark.clone());
+    let bytes = engine.export(&b, false)?;
+    let pdf = engine.print_document(bytes)?;
+    let pixels = pdf.print_pixels(0, false, 1191, 1684)?;
+    for (i, c) in mark.text.chars().enumerate() {
+        let mut ink = 0;
+        for y in 40..94 {
+            for x in 40 + i * 40..80 + i * 40 {
+                if pixels[(y * 1191 + x) * 4] < 160 {
+                    ink += 1
+                }
+            }
+        }
+        assert!(ink > 90, "missing ink for {c} at index {i} ({ink})");
+    }
+    Arc::make_mut(&mut b.pages[0]).marks[0].text = "\u{10ffff}".to_string();
+    assert!(engine.export(&b, false).is_err());
+    assert!(engine.export(&b, true).is_err());
+    Ok(())
+}
+
+#[test]
+fn signature_prints_only_unchanged_original_and_duplicates_are_independent() -> Result<()> {
+    let _guard = LIBRARY.lock().unwrap_or_else(|e| e.into_inner());
+    let mut e = Engine::new()?;
+    let mut b = sample(&mut e)?;
+    let original = b.sources[0].data.clone();
+    let mut new = original.to_vec();
+    new.extend_from_slice(b"\n% /Perms\n");
+    let signed = e.inspect("protected.pdf".into(), new.into(), None)?;
+    let mut locked = Book::single(signed.clone());
+    assert!(locked.signed());
+    assert!(Arc::ptr_eq(&signed.data, &e.export(&locked, true)?));
+    assert!(e.export(&locked, false).is_err());
+    assert!(locked.append(&b).is_err());
+    assert!(locked.extract(&[0]).is_err());
+    Arc::make_mut(&mut locked.pages[0]).turn = 90;
+    assert!(e.export(&locked, true).is_err());
+    let duplicate = b.pages[0].duplicate();
+    b.pages.insert(1, Arc::new(duplicate));
+    Arc::make_mut(&mut b.pages[0]).removed.push(12);
+    let result = e.export(&b, false)?;
+    let after = e.inspect("duplicates.pdf".into(), result, None)?;
+    assert_eq!(after.geometry.len(), 4);
+    for n in 0..=1 {
+        let p = Page::new(0, n, after.geometry[n]);
+        assert_eq!(e.search(&after, &p, "栖岸生活馆")?.len(), n)
+    }
+    Ok(())
+}

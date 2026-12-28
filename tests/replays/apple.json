@@ -32,5 +32,13 @@
   ["expect",{"marks":1,"dirty":true,"ready":true}],
   ["save","苹果改字.pdf"],
   ["click","export"],
+  ["expect",{"busy":false,"dirty":false,"dialog":false}],
+  ["pick",["彩色底纹.pdf"]],
+  ["click","open"],
+  ["expect",{"busy":false,"ready":true,"pages":2}],
+  ["file-url","透明 图片.PNG",["pdf",192,536]],
+  ["expect",{"busy":false,"marks":1,"dirty":true}],
+  ["save","系统拖放.pdf"],
+  ["click","export"],
   ["expect",{"busy":false,"dirty":false,"dialog":false}]
 ]

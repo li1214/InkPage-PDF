@@ -32,6 +32,12 @@ pub fn bind_window(cc: &eframe::CreationContext<'_>) -> Result<()> {
         anyhow::bail!("无法获取 InkPage PDF 主窗口。")
     };
     let hwnd = window.hwnd.get() as HWND;
+    let delay = unsafe { windows_sys::Win32::UI::Input::KeyboardAndMouse::GetDoubleClickTime() };
+    if delay > 0 {
+        cc.egui_ctx.options_mut(|options| {
+            options.input_options.max_double_click_delay = delay as f64 / 1000.
+        })
+    }
     unsafe {
         ensure!(
             SetWindowSubclass(hwnd, Some(subclass), OPEN, 0) != 0,

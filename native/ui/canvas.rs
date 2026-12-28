@@ -348,6 +348,10 @@ pub fn canvas(
             }
         }
     }
+    // egui can classify a double-click just after pressing Apply as a triple:
+    // its third-click test compares the last two intervals, not both positions.
+    // In both cases the last pair hit the same text object.
+    let reopen_text = response.double_clicked() || response.triple_clicked();
     let can_start = enabled && inside && (pressed || response.clicked()) && e.drag.is_none();
     if can_start && space {
         e.drag = Some(Drag::Pan {
@@ -379,7 +383,7 @@ pub fn canvas(
             e.selection = None;
             e.selected = hit.map(|m| m.id);
             if let Some(mark) = hit {
-                if response.double_clicked() && mark.kind == Kind::Text {
+                if reopen_text && mark.kind == Kind::Text {
                     out.push(Action::Edit(TextDraft::new(mark.clone(), vec![])))
                 } else if pressed {
                     e.drag = Some(Drag::Transform {
@@ -451,7 +455,7 @@ pub fn canvas(
                 }
                 if finish && a.dist(b) * scale > 0.7 {
                     out.push(Action::Change(preview.clone()))
-                } else if response.double_clicked() && !*resize && initial.kind == Kind::Text {
+                } else if reopen_text && !*resize && initial.kind == Kind::Text {
                     out.push(Action::Edit(TextDraft::new(initial.clone(), vec![])))
                 }
             }

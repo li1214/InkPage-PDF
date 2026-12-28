@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15-intel, windows-latest]
+        os: [macos-15, windows-latest]
     env:
       PYTHONUTF8: '1'
       RUSTUP_TOOLCHAIN: '1.101.0'
@@ -44,7 +44,7 @@ jobs:
         run: |
           rustup target add aarch64-apple-darwin x86_64-apple-darwin
           python scripts/prepare_pdfium.py aarch64-apple-darwin x86_64-apple-darwin
-          echo 'CARGO_BUILD_TARGET=x86_64-apple-darwin' >> "$GITHUB_ENV"
+          echo "CARGO_BUILD_TARGET=$(rustc -vV | sed -n 's/^host: //p')" >> "$GITHUB_ENV"
       - name: Set up Windows x64 native build
         if: runner.os == 'Windows'
         shell: pwsh
@@ -62,6 +62,20 @@ jobs:
           "$env:ProgramFiles\NASM" >> $env:GITHUB_PATH
           "${env:ProgramFiles(x86)}\NASM" >> $env:GITHUB_PATH
           "${env:ProgramFiles(x86)}\NSIS" >> $env:GITHUB_PATH
+      # Reuse dependencies only for rapid iteration on the development branch.
+      # Tag builds always compile in a fresh directory.
+      - name: Restore Windows build dependencies
+        if: runner.os == 'Windows' && github.ref == 'refs/heads/rust-native'
+        id: build-cache
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            ~/.cargo/registry
+            target/release/deps
+            target/release/build
+            target/release/Resources
+            target/release/.fingerprint
+          key: windows-rust-1.101-${{ hashFiles('Cargo.toml', 'Cargo.lock') }}
       - name: Rust formatting
         run: cargo fmt --check
       - name: Native static checks
@@ -70,9 +84,20 @@ jobs:
         run: cargo test --release --locked -- --test-threads=1
       - name: Build dedicated desktop test executable
         run: cargo build --locked --release --features qa
+      - name: Save Windows build dependencies
+        if: runner.os == 'Windows' && github.ref == 'refs/heads/rust-native' && steps.build-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            ~/.cargo/registry
+            target/release/deps
+            target/release/build
+            target/release/Resources
+            target/release/.fingerprint
+          key: windows-rust-1.101-${{ hashFiles('Cargo.toml', 'Cargo.lock') }}
       - name: Replay editing and printing on Mac
         if: runner.os == 'macOS'
-        run: python scripts/test_native.py target/x86_64-apple-darwin/release/inkpage
+        run: python scripts/test_native.py "target/$CARGO_BUILD_TARGET/release/inkpage"
       - name: Replay editing and printing on Windows
         if: runner.os == 'Windows'
         run: python scripts/test_native.py target/release/inkpage.exe

@@ -1174,7 +1174,7 @@ fn inspector(ui: &mut Ui, e: &mut Editor, r: Area, out: &mut Actions) {
             12.5,
             if picked { GREEN } else { INK },
         );
-        if res.double_clicked() && m.kind == Kind::Text {
+        if (res.double_clicked() || res.triple_clicked()) && m.kind == Kind::Text {
             out.push(Action::Edit(TextDraft::new(m.clone(), vec![])))
         } else if res.clicked() {
             out.push(Action::Select(if picked { None } else { Some(m.id) }))

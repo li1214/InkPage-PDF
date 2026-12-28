@@ -37,6 +37,7 @@ use std::{
 unsafe extern "C" {
     fn ink_prepare(callback: extern "C" fn(i32, *const c_char));
     fn ink_menu();
+    fn ink_click_interval() -> f64;
     #[cfg(not(feature = "qa"))]
     fn ink_pointer(x: *mut f64, y: *mut f64) -> bool;
     fn ink_print(data: *const u8, length: usize, title: *const c_char) -> i32;
@@ -57,8 +58,12 @@ extern "C" fn receive(code: i32, buf: *const c_char) {
 pub fn prepare() {
     unsafe { ink_prepare(receive) }
 }
-pub fn setup_menu() {
+pub fn setup_menu(ctx: &eframe::egui::Context) {
     unsafe { ink_menu() }
+    let delay = unsafe { ink_click_interval() };
+    if delay > 0. {
+        ctx.options_mut(|options| options.input_options.max_double_click_delay = delay)
+    }
 }
 #[cfg(not(feature = "qa"))]
 pub fn drop_point() -> Option<Pos2> {
@@ -70,6 +75,15 @@ pub fn print(pdf: Arc<[u8]>, name: &str) -> Result<bool> {
     let printed = unsafe { ink_print(pdf.as_ptr(), pdf.len(), title.as_ptr()) };
     ensure!(printed >= 0, "无法创建打印任务，请检查系统打印设置。");
     Ok(printed > 0)
+}
+
+#[cfg(feature = "qa")]
+pub fn test_drop(path: &std::path::Path) -> bool {
+    unsafe extern "C" {
+        fn ink_test_drop(file: *const c_char) -> bool;
+    }
+    let file = CString::new(path.to_string_lossy().as_bytes()).unwrap();
+    unsafe { ink_test_drop(file.as_ptr()) }
 }
 
 #[cfg(feature = "qa")]

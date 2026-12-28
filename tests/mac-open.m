@@ -49,7 +49,7 @@ int main(int argc, char **argv) {
             while (now()<end) {
                 NSData *data=[NSData dataWithContentsOfFile:recent];
                 NSArray *files=data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL] : nil;
-                if (files.count && [files[0][@"path"] isEqualToString:file]) { ok=YES; break; }
+                if (files.count && [[files[0][@"path"] stringByResolvingSymlinksInPath] isEqualToString:file.stringByResolvingSymlinksInPath]) { ok=YES; break; }
                 tick();
             }
             NSLog(@"Open event %d: pid=%d, file=%d",i-2,child.processIdentifier,ok);
