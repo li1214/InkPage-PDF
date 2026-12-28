@@ -25,7 +25,7 @@ node tests/independent.mjs
 python3 scripts/interop.py check
 ```
 
-ReportLab 生成带文字、图片、交互文本框、复选框和旋转页的 PDF，另生成一份密码保护样本。用应用修改客户名称并重新打开，检查密码文件提示。最后通过 pypdf 和 PDFium 检查新旧文字、页数、页面角度、表单树、值和控件外观流。可对照 `test-results/external.png` 与独立渲染的 `test-results/independent.png`。
+ReportLab 将一个客户名称分成三段写入页面，同时生成图片、交互文本框、复选框和旋转页，另生成一份密码保护样本。在应用中切换分段、删除并恢复原文、整体修改客户名称、撤销与重做，再保存工程、重开、导出并检查密码文件提示。最后通过 pypdf 和 PDFium 检查新旧文字、页数、页面角度、表单树、值和控件外观流。可对照 `test-results/external.png` 与独立渲染的 `test-results/independent.png`。
 
 ## 打包验证
 
@@ -36,6 +36,8 @@ bash scripts/verify-mac.sh
 ```
 
 macOS 检查会只读挂载磁盘映像，同时解压 ZIP，比对两份应用中的可执行文件和资源归档，并检查架构及临时签名。它从挂载目录启动应用，复验编辑、导出和工程重开。Finder 的文件打开事件在应用边界注入，覆盖模态窗口和未保存提示。
+
+验证脚本还会用 Xcode 命令行工具编译 `tests/mac-text.m`。CoreText 使用系统字体排版一份虚构合同，应用在 DMG 中直接启动，查找跨片段客户名、中英文和金额并修改客户名。最后由 PDFKit 读取导出文档，检查完整新名称、旧名称消失以及邻近字段保留，同时输出对照图到 `test-results/apple/`。
 
 在 Windows 上运行以下命令。
 

@@ -3,6 +3,8 @@
 set -euo pipefail
 app='InkPage PDF.app'
 source_app="release/mac-universal/$app"
+version="$(node -p 'require("./package.json").version')"
+bundle="release/InkPage-PDF-$version-mac-universal"
 scratch="$(mktemp -d)"
 mount="$scratch/dmg"
 cleanup() {
@@ -11,9 +13,9 @@ cleanup() {
 }
 trap cleanup EXIT
 mkdir -p "$mount" "$scratch/zip"
-hdiutil verify release/InkPage-PDF-*-mac-universal.dmg
-hdiutil attach -quiet -nobrowse -readonly -mountpoint "$mount" release/InkPage-PDF-*-mac-universal.dmg
-ditto -x -k release/InkPage-PDF-*-mac-universal.zip "$scratch/zip"
+hdiutil verify "$bundle.dmg"
+hdiutil attach -quiet -nobrowse -readonly -mountpoint "$mount" "$bundle.dmg"
+ditto -x -k "$bundle.zip" "$scratch/zip"
 for path in "$source_app" "$mount/$app" "$scratch/zip/$app"; do
   codesign --verify --strict --deep "$path"
   archs="$(lipo -archs "$path/Contents/MacOS/InkPage PDF")"
@@ -22,4 +24,15 @@ for path in "$source_app" "$mount/$app" "$scratch/zip/$app"; do
   cmp "$source_app/Contents/Resources/app.asar" "$path/Contents/Resources/app.asar"
 done
 echo "PASS  Universal app, DMG, ZIP and embedded signatures"
-INKPAGE_EXECUTABLE="$mount/$app/Contents/MacOS/InkPage PDF" INKPAGE_RESULTS=test-results/dmg node tests/desktop.mjs
+export INKPAGE_EXECUTABLE="$mount/$app/Contents/MacOS/InkPage PDF"
+INKPAGE_RESULTS=test-results/dmg node tests/desktop.mjs
+
+# A system-generated document exercises font fallback and split text runs that
+# our other typesetters do not reproduce. Read the result with Apple's PDFKit.
+export INKPAGE_RESULTS=test-results/apple
+mkdir -p "$INKPAGE_RESULTS"
+xcrun clang -fobjc-arc tests/mac-text.m -o "$scratch/check" -framework Cocoa -framework PDFKit -framework CoreText -framework CoreGraphics
+"$scratch/check" "$INKPAGE_RESULTS/系统排版.pdf"
+node tests/mac-text.mjs
+"$scratch/check" "$INKPAGE_RESULTS/改字核验.pdf" verify
+echo 'PASS  CoreText to packaged app to PDFKit'

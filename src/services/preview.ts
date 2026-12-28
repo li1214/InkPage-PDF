@@ -6,7 +6,9 @@ import {
   type PDFPageProxy,
 } from 'pdfjs-dist'
 import { task } from './engine'
-import { orientation, rotatePoint, type Source, type Page, type Box, type Turn } from '../core/model'
+import type { Source, Page } from '../core/model'
+import { findText, searchKey, type Hit } from '../core/search'
+export type { Hit } from '../core/search'
 const asset = (file: string) => new URL(file, import.meta.url).href
 GlobalWorkerOptions.workerSrc = asset('pdf.worker.mjs')
 // Leave the parser warm between files and edited-page previews. An externally
@@ -82,40 +84,22 @@ export async function withPage<T>(source: Source, page: Page, fn: (pdf: PDFPageP
     cleanup(5)
   }
 }
-export type Hit = Box & { page: string; turn: Turn }
 export async function matchPage(page: Page, source: Source | undefined, term: string): Promise<Hit[]> {
   const hits: Hit[] = []
-  const search = term.toLowerCase()
+  const search = searchKey(term.trim())
   if (!search) return hits
   for (const mark of page.marks) {
-    if (mark.kind === 'text' && mark.text!.toLowerCase().includes(search))
-      hits.push({ ...mark, page: page.id })
+    if (mark.kind === 'text' && searchKey(mark.text!).includes(search)) hits.push({ ...mark, page: page.id })
   }
   if (!source) return hits
   return withPage(source, page, async (pdf) => {
     const { items } = await pdf.getTextContent()
-    for (const item of items) {
-      if (!('str' in item) || !item.str.trim()) continue
-      const str = item.str.toLowerCase()
-      const [a, b, c, d, tx, ty] = item.transform
-      const turn = orientation(Math.round(Math.atan2(b, a) / (Math.PI / 2)) * 90)
-      const base = rotatePoint({ x: tx - page.left, y: page.bottom + page.height - ty }, page, turn)
-      const size = Math.hypot(c, d) || item.height
-      let start = 0
-      for (;;) {
-        const at = str.indexOf(search, start)
-        if (at < 0 || hits.length > 2000) break
-        start = at + search.length
-        hits.push({
-          turn,
-          page: page.id,
-          x: base.x + (item.width * at) / str.length,
-          y: base.y - size * 0.92,
-          width: Math.max(size * 0.35, (item.width * search.length) / str.length),
-          height: size * 1.18,
-        })
-      }
-    }
-    return hits
+    return hits.concat(
+      findText(
+        page,
+        items.filter((item) => 'str' in item),
+        term,
+      ),
+    )
   })
 }

@@ -734,6 +734,20 @@ h4 {
   padding: 25px 30px;
   overscroll-behavior: contain;
 }
+.group-text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  margin-top: 16px;
+  cursor: pointer;
+}
+.group-text input {
+  margin: 0;
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
 .paper {
   margin: auto;
   position: relative;

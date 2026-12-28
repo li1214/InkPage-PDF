@@ -15,6 +15,7 @@ import { LoaderCircle, FileWarning } from 'lucide-react'
 import { withPage, type Hit } from '../services/preview'
 import { task } from '../services/engine'
 import { Selection } from './Selection'
+import { editableRuns } from '../core/textRuns'
 import { arrow, normalizeInk, pathD } from '../core/ink'
 import {
   changeFrame,
@@ -200,7 +201,8 @@ export type SurfaceProps = {
   color: string
   weight: number
   onSelect: (id?: string) => void
-  onText: (m: Mark) => void
+  combineText: boolean
+  onText: (m: Mark, indexes?: number[]) => void
   onCommit: (m: Mark) => void
   onAdd: (m: Mark) => void
   hit?: Hit
@@ -217,6 +219,7 @@ export function Paper({
   weight,
   onSelect,
   onText,
+  combineText,
   onCommit,
   onAdd,
   hit,
@@ -274,7 +277,10 @@ export function Paper({
       window.removeEventListener('pointerdown', outside)
     }
   }, [])
-  const available = useMemo(() => runs?.filter((r) => !page.removed.includes(r.index)), [runs, page.removed])
+  const available = useMemo(
+    () => runs && editableRuns(runs, page.removed, combineText),
+    [runs, page.removed, combineText],
+  )
   function point(e: PointerEvent<SVGSVGElement>) {
     const r = e.currentTarget.getBoundingClientRect()
     return {
@@ -291,21 +297,24 @@ export function Paper({
     if (editing) {
       const run = available?.find((r) => String(r.index) === target.dataset.original)
       if (run) {
-        onText({
-          id: uid(),
-          kind: 'text',
-          color: run.color,
-          turn: run.turn,
-          weight: 2,
-          x: run.x,
-          y: run.y,
-          width: run.width,
-          height: run.height,
-          size: run.size,
-          text: run.text,
-          bold: run.bold,
-          replaces: run.index,
-        })
+        onText(
+          {
+            id: uid(),
+            kind: 'text',
+            color: run.color,
+            turn: run.turn,
+            weight: 2,
+            x: run.x,
+            y: run.y,
+            width: run.width,
+            height: run.height,
+            size: run.size,
+            text: run.text,
+            bold: run.bold,
+            replaces: run.index,
+          },
+          run.indexes,
+        )
       }
       return
     }
@@ -489,6 +498,7 @@ export function Paper({
             <g key={r.index} transform={svgFrame(page, r.turn)}>
               <rect
                 data-original={r.index}
+                data-fragments={r.indexes.length}
                 aria-label={r.text}
                 className="original-box"
                 x={r.x - 1}

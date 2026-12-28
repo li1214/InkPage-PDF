@@ -1,7 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { PDFDocument, rgb } from 'pdf-lib'
+import { PDFDocument, rgb, degrees } from 'pdf-lib'
+import fontkit from '@pdf-lib/fontkit'
+import { editableRuns } from '../src/core/textRuns'
 import { initialize } from '../src/core/pdfium'
 import { blankBook, clonePage, changeFrame, parseRange, uid, type Mark, type Turn } from '../src/core/model'
 import { inspectPdf, joinBooks } from '../src/core/document'
@@ -57,6 +59,47 @@ test('replacement is searchable and does not leave the old text in page objects'
   assert.equal(result[1].color, '#127660')
   assert.equal(api.inspect(book.sources[0].data, p)[0].text, 'Replace this line')
 })
+test('replace all pieces of a split customer name after saving and reopening a rotated project', async () => {
+  const pdf = await PDFDocument.create()
+  pdf.registerFontkit(fontkit)
+  const font = await pdf.embedFont(await resources.font(), { subset: true })
+  const page = pdf.addPage([595, 842])
+  page.setRotation(degrees(90))
+  for (const [x, label] of [
+    [45, '客户名称'],
+    [181, '松岚'],
+    [213, '工'],
+    [229, '作室'],
+    [355, '保留字段'],
+  ] as const) {
+    page.drawText(label, { x, y: 667, size: 16, font })
+  }
+  const book = await inspectPdf({ name: '拆分文字.pdf', data: await pdf.save() })
+  const p = book.pages[0]
+  const raw = api.inspect(book.sources[0].data, p)
+  const runs = editableRuns(raw, [], true)
+  assert.deepEqual(
+    runs.map((r) => r.text),
+    ['客户名称', '松岚工作室', '保留字段'],
+  )
+  const group = runs[1]
+  assert.deepEqual(group.indexes, [1, 2, 3])
+  p.removed = group.indexes
+  p.marks = [{ ...text('沐光工作室'), x: group.x, y: group.y, replaces: group.index }]
+  const restored = await loadProject(saveProject(book))
+  assert.deepEqual(restored.pages[0].removed, [1, 2, 3])
+  const bytes = await exportPdf(restored, resources)
+  assert.equal((await PDFDocument.load(bytes)).getPage(0).getRotation().angle, 90)
+  const result = api.inspect(bytes, p)
+  assert.deepEqual(
+    result.map((r) => r.text.trimEnd()),
+    ['客户名称', '保留字段', '沐光工作室'],
+  )
+  assert.equal(result[2].x, group.x)
+  assert.equal(result[2].y, group.y)
+  assert.deepEqual(api.inspect(book.sources[0].data, p), raw)
+})
+
 test('rotated crop origins survive all four page rotations', async () => {
   const book = await source(),
     p = book.pages[0]

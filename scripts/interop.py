@@ -22,7 +22,10 @@ def prepare():
     c.drawString(60, 760, "独立排版验收单")
     c.setFont("ReportSC", 14)
     c.drawString(60, 695, "客户名称")
-    c.drawString(170, 695, "青禾工作室")
+    # Emulate print drivers that emit separate text objects for one customer name.
+    c.drawString(170, 695, "青禾")
+    c.drawString(198, 695, "工")
+    c.drawString(212, 695, "作室")
     c.drawString(60, 640, "联系人")
     c.acroForm.textfield(name="contact", x=170, y=629, height=29, width=197,
                          value="Rachel 108", fontSize=11)
@@ -57,7 +60,8 @@ def check():
         assert w["/AP"]["/N"]
     doc = pdfium.PdfDocument(path)
     for text in [reader.pages[0].extract_text(), doc[0].get_textpage().get_text_range()]:
-        assert "青禾设计部" in text and "青禾工作室" not in text
+        assert "青禾设计部" in text and "工作室" not in "".join(text.split())
+        assert text.count("青禾") == 1 and "客户名称" in text
     doc.init_forms()
     doc[0].render(scale=1.2, may_draw_forms=True).to_pil().save(base / "independent.png")
     primary = base / "核对结果.pdf"

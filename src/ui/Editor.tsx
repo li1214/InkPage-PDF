@@ -71,7 +71,7 @@ const shortcuts: Partial<Record<Tool, string>> = {
   rectangle: 'R',
   arrow: 'A',
 }
-type Dialog = { kind: 'text'; mark: Mark } | { kind: 'signature' | 'range' }
+type Dialog = { kind: 'text'; mark: Mark; indexes?: number[] } | { kind: 'signature' | 'range' }
 export function Editor({ initial, modified, work, setDirty, notice, home, open, help, blocked }: Props) {
   const [history, dispatch] = useReducer(transact, initial, begin)
   const { book, page: id } = history.now
@@ -83,6 +83,7 @@ export function Editor({ initial, modified, work, setDirty, notice, home, open, 
   const [saved, setSaved] = useState<Book | null>(modified ? null : initial)
   const dirty = book !== saved
   const [tool, setTool] = useState<Tool>('select')
+  const [combineText, setCombineText] = useState(true)
   const [selected, setSelected] = useState<string>()
   const mark = page.marks.find((m) => m.id === selected)
   const [colors, setColors] = useState<Record<string, string>>({
@@ -143,11 +144,11 @@ export function Editor({ initial, modified, work, setDirty, notice, home, open, 
   function commit(m: Mark) {
     change(updatePage(book, id, { marks: page.marks.map((obj) => (obj.id === m.id ? m : obj)) }))
   }
-  function add(m: Mark) {
+  function add(m: Mark, indexes?: number[]) {
+    // Store every original object on the page. The replacement keeps the first
+    // index as its identity, preserving compatibility with existing projects.
     const removed =
-      m.replaces === undefined || page.removed.includes(m.replaces)
-        ? page.removed
-        : [...page.removed, m.replaces]
+      m.replaces === undefined ? page.removed : [...new Set([...page.removed, ...(indexes ?? [m.replaces])])]
     change(updatePage(book, id, { marks: [...page.marks, m], removed }))
     select(m.id)
     setDialog(undefined)
@@ -249,8 +250,8 @@ export function Editor({ initial, modified, work, setDirty, notice, home, open, 
     setFind(false)
     setHit(undefined)
   }
-  function edit(m: Mark) {
-    if (!signed) setDialog({ kind: 'text', mark: m })
+  function edit(m: Mark, indexes?: number[]) {
+    if (!signed) setDialog({ kind: 'text', mark: m, indexes })
   }
   useEffect(() =>
     window.ink.listen((command) => {
@@ -468,6 +469,7 @@ export function Editor({ initial, modified, work, setDirty, notice, home, open, 
                 }
           }
           weight={weight}
+          combineText={combineText}
           onText={edit}
           onAdd={add}
           onCommit={commit}
@@ -489,6 +491,8 @@ export function Editor({ initial, modified, work, setDirty, notice, home, open, 
             tool={tool}
             locked={locked}
             signed={signed}
+            combineText={combineText}
+            setCombineText={setCombineText}
             pageAction={action}
             select={select}
             color={color}
@@ -537,7 +541,7 @@ export function Editor({ initial, modified, work, setDirty, notice, home, open, 
               commit(m)
               select(m.id)
               setDialog(undefined)
-            } else add(m)
+            } else add(m, dialog.indexes)
           }}
           erase={
             dialog.mark.replaces === undefined
@@ -546,7 +550,7 @@ export function Editor({ initial, modified, work, setDirty, notice, home, open, 
                   const n = dialog.mark.replaces!
                   change(
                     updatePage(book, id, {
-                      removed: [...new Set([...page.removed, n])],
+                      removed: [...new Set([...page.removed, ...(dialog.indexes ?? [n])])],
                       marks: page.marks.filter((m) => m.id !== dialog.mark.id),
                     }),
                   )

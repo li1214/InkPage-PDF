@@ -22,6 +22,9 @@ export async function session(files = []) {
   await app.evaluate(({ BrowserWindow }) => {
     const window = BrowserWindow.getAllWindows()[0]
     window.webContents.setBackgroundThrottling(false)
+    // ready-to-show and subsequent OS file opens can occur after this call.
+    // Keep this isolated test window in the background for its whole lifetime.
+    window.on('show', () => window.hide())
     window.hide()
   })
   // Cold launches under translation and on hosted machines need time to start a PDF worker.

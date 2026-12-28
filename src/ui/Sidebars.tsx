@@ -117,6 +117,8 @@ type InspectorProps = {
   mark?: Mark
   locked: boolean
   signed: boolean
+  combineText: boolean
+  setCombineText: (on: boolean) => void
   pageAction: (a: PageAction) => void
   select: (id?: string) => void
   color: string
@@ -139,6 +141,8 @@ export function Inspector(props: InspectorProps) {
     mark,
     locked,
     signed,
+    combineText,
+    setCombineText,
     pageAction,
     select,
     color,
@@ -188,7 +192,21 @@ export function Inspector(props: InspectorProps) {
               )}
             </div>
             {kind === 'edit' && (
-              <p className="hint">点击页面中带边框的原文进行修改或删除。扫描件和转曲文字无法直接编辑。</p>
+              <>
+                <label className="group-text">
+                  <input
+                    type="checkbox"
+                    checked={combineText}
+                    onChange={(e) => setCombineText(e.target.checked)}
+                  />
+                  合并相邻文字
+                </label>
+                <p className="hint">
+                  {combineText
+                    ? '同一行中相邻的文字可一起编辑。关闭后，可单独修改每个文字片段。'
+                    : '点击带边框的片段单独编辑。扫描件和转曲文字无法直接改字。'}
+                </p>
+              </>
             )}
             {mark?.kind === 'text' && (
               <button className="text-snippet" onClick={() => edit(mark)}>
@@ -359,7 +377,7 @@ export function Inspector(props: InspectorProps) {
           })}
           {!!page.removed.length && (
             <Btn label="恢复本页原文" className="restore" icon={Undo2} size={14} onClick={restore}>
-              恢复本页原文 ({page.removed.length})
+              恢复本页原文
             </Btn>
           )}
         </section>
