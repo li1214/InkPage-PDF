@@ -13,6 +13,7 @@ import { basename, extname, join, resolve, sep } from 'node:path'
 import { readFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { Files, allowed, atomicWrite, safeName, validateOutput } from './files'
+import { printPdf } from './print'
 import { windowsDocuments } from './windows'
 import type { Command, Recent, SaveKind } from '../src/bridge'
 
@@ -135,6 +136,7 @@ function registerHandlers() {
     waiting = []
     return read([...new Set(batch)])
   })
+  handle('print', (name: string, data: Uint8Array) => printPdf(win!, name, data))
   handle('save', async (kind: SaveKind, name: string, data: Uint8Array) => {
     validateOutput(kind, data)
     const project = kind === 'project'
@@ -187,6 +189,7 @@ function menu() {
         rule,
         item('保存工程…', 'CmdOrCtrl+S', 'save'),
         item('导出 PDF…', 'CmdOrCtrl+Shift+S', 'export'),
+        item('打印…', 'CmdOrCtrl+P', 'print'),
         rule,
         item('返回首页', 'CmdOrCtrl+Shift+H', 'home'),
         { label: '关闭窗口', role: 'close' },

@@ -8,6 +8,7 @@ import {
   Keyboard,
   PanelLeft,
   PanelRight,
+  Printer,
   Redo2,
   Save,
   Search,
@@ -235,6 +236,16 @@ export function Editor({ initial, modified, work, setDirty, notice, home, open, 
       notice((kind === 'project' ? '已保存工程 · ' : '已导出 · ') + file)
     })
   }
+  function printDocument() {
+    if (blocked || dialog) return
+    setMenu(false)
+    void work('正在准备打印', async () => {
+      const data = await task('print', book)
+      const result = await window.ink.print(base, data)
+      // Printing is independent of saving. Keep the history and dirty flag intact.
+      notice(result === 'submitted' ? '已提交打印任务' : '已取消打印')
+    })
+  }
   function insertImages(files: File[], point?: Point) {
     if (signed) return notice('文档受数字签名保护，仅供阅读，无法插入图片。')
     if (!files.length || blocked || dialog) return
@@ -312,6 +323,9 @@ export function Editor({ initial, modified, work, setDirty, notice, home, open, 
         case 'export':
           save('pdf')
           break
+        case 'print':
+          printDocument()
+          break
         case 'undo':
         case 'redo':
           travel(command)
@@ -323,8 +337,18 @@ export function Editor({ initial, modified, work, setDirty, notice, home, open, 
     function key(e: KeyboardEvent) {
       if (blocked || dialog || document.querySelector('dialog[open]') || e.isComposing || e.defaultPrevented)
         return
-      if (e.target instanceof HTMLElement && e.target.matches('input,textarea,[contenteditable=true]')) return
       const key = e.key.toLowerCase()
+      if (
+        key === 'p' &&
+        (window.ink.platform === 'darwin' ? e.metaKey : e.ctrlKey) &&
+        !e.altKey &&
+        !e.shiftKey
+      ) {
+        e.preventDefault()
+        if (!e.repeat) printDocument()
+        return
+      }
+      if (e.target instanceof HTMLElement && e.target.matches('input,textarea,[contenteditable=true]')) return
       if (e.metaKey || e.ctrlKey) {
         if (key === 'z' || (key === 'y' && window.ink.platform === 'win32')) {
           e.preventDefault()
@@ -425,6 +449,16 @@ export function Editor({ initial, modified, work, setDirty, notice, home, open, 
           />
           <Btn label="快捷键和操作说明" icon={Keyboard} onClick={help} />
           <Divider />
+          <Btn
+            label="打印"
+            title={'打印 · ' + cmd + 'P'}
+            aria-keyshortcuts={window.ink.platform === 'darwin' ? 'Meta+P' : 'Control+P'}
+            icon={Printer}
+            disabled={blocked}
+            onClick={printDocument}
+          >
+            打印
+          </Btn>
           <Btn
             label="保存工程"
             title={'保存工程 · ' + cmd + 'S'}

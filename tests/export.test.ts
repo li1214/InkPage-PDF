@@ -1,13 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { PDFDocument, rgb, degrees } from 'pdf-lib'
+import { PDFDocument, PDFName, rgb, degrees } from 'pdf-lib'
 import fontkit from '@pdf-lib/fontkit'
 import { editableRuns } from '../src/core/textRuns'
 import { initialize } from '../src/core/pdfium'
 import { blankBook, clonePage, changeFrame, parseRange, uid, type Mark, type Turn } from '../src/core/model'
 import { inspectPdf, joinBooks } from '../src/core/document'
-import { exportPdf } from '../src/core/export'
+import { exportPdf, printablePdf } from '../src/core/export'
 import { loadProject, saveProject } from '../src/core/project'
 import { arrow, normalizeInk } from '../src/core/ink'
 
@@ -177,6 +177,38 @@ test('AcroForm fields remain interactive and structure-changing operations are b
   assert.equal(result.getForm().getTextField('reference').getText(), 'reference-293')
   book.pages.push(clonePage(book.pages[0]))
   await assert.rejects(() => exportPdf(book, resources), /表单/)
+})
+test('print snapshot includes unsaved changes without modifying the project or its source', async () => {
+  const book = await source()
+  const page = book.pages[0]
+  const run = api.inspect(book.sources[0].data, page)[0]
+  page.removed = [run.index]
+  page.marks = [{ ...text('打印当前修改'), replaces: run.index }]
+  const before = saveProject(book)
+  const data = await printablePdf(book, resources)
+  assert.deepEqual(
+    api.inspect(data, page).map((r) => r.text),
+    ['Keep this line', '打印当前修改'],
+  )
+  assert.deepEqual(saveProject(book), before)
+})
+test('signed prints use the original PDF and never substitute it for a changed project', async () => {
+  const pdf = await PDFDocument.create()
+  pdf.addPage().setRotation(degrees(90))
+  pdf.catalog.set(PDFName.of('Perms'), pdf.context.obj({}))
+  const input = await pdf.save()
+  const book = await inspectPdf({ name: '只读.pdf', data: input })
+  assert.equal(book.sources[0].signed, true)
+  assert.deepEqual(await printablePdf(book, resources), input)
+  await assert.rejects(() => exportPdf(book, resources), /签名/)
+  book.pages[0].turn = 0
+  await assert.rejects(() => printablePdf(book, resources), /未修改/)
+  book.pages[0].turn = 90
+  book.pages[0].marks = [text('不能静默丢失')]
+  await assert.rejects(() => printablePdf(book, resources), /未修改/)
+  book.pages[0].marks = []
+  book.pages.push(clonePage(book.pages[0]))
+  await assert.rejects(() => printablePdf(book, resources), /未修改/)
 })
 test('refuse missing glyphs and documents with a signature flag', async () => {
   const book = blankBook()

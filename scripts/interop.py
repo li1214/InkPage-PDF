@@ -42,6 +42,35 @@ def prepare():
     c.save()
 
 
+def check_prints(root):
+    import pypdfium2 as pdfium
+    from PIL import ImageChops, ImageStat
+
+    for label, reference in [("编辑结果", "核对结果"), ("合并旋转", "合并旋转"),
+                             ("透明图片", "拖入图片"), ("只读原件", "只读样本")]:
+        # Compare the unsaved print job to the normal export, page by page.
+        # This catches wrong rotations, missing marks and blank plugin output.
+        with pdfium.PdfDocument(root / f"打印-{label}.pdf") as actual, \
+             pdfium.PdfDocument(root / f"{reference}.pdf") as expected:
+            assert len(actual) == len(expected)
+            for i in range(len(actual)):
+                page = actual[i]
+                proof = page.render(scale=1).to_pil().convert("RGB")
+                original = expected[i].render(scale=1).to_pil().convert("RGB")
+                assert proof.size == original.size, (label, i, proof.size, original.size)
+                delta = ImageStat.Stat(ImageChops.difference(proof, original))
+                assert max(delta.mean) < 1, (label, i, delta.mean)
+                if label == "编辑结果" and i == 0:
+                    text = page.get_textpage().get_text_range()
+                    assert "山川生活馆" in text and "2026.09.16" in text and "栖岸生活馆" not in text
+                    proof.save(root / "print-proof.png")
+                if label == "透明图片" and i == 0:
+                    assert proof.getpixel((224, 536)) == (102, 204, 153)
+    with pdfium.PdfDocument(root / "打印-空白起稿.pdf") as blank:
+        assert "快捷键验证" in blank[0].get_textpage().get_text_range()
+    print("PASS  Independent print comparison: text, annotations, signatures, images, rotations and page order")
+
+
 def check():
     import pypdfium2 as pdfium
     from pypdf import PdfReader
@@ -71,6 +100,7 @@ def check():
             assert "栖岸生活馆" not in text
             assert "山川生活馆" in text and "2026.09.16" in text
         assert len(PdfReader(base / "提取页面.pdf").pages) == 2
+        check_prints(base)
         merged = PdfReader(base / "合并旋转.pdf")
         assert len(merged.pages) == 6 and merged.pages[1].rotation == 90
     dropped = base / "拖入图片.pdf"

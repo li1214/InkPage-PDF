@@ -137,6 +137,7 @@ export function KeyHints({ close }: { close: () => void }) {
     ['新建 A4 空白页文档', cmd + 'N'],
     ['保存工程', cmd + 'S'],
     ['导出 PDF', cmd + shift + 'S'],
+    ['打印当前文档', cmd + 'P'],
     ['查找文字', cmd + 'F'],
     ['撤销 / 重做', cmd + 'Z / ' + cmd + shift + 'Z'],
     ['放大 / 缩小 / 适合页面', cmd + '+ / − / 0'],
@@ -160,6 +161,8 @@ export function KeyHints({ close }: { close: () => void }) {
         <b>保存工程</b> 会保留原始 PDF 与可编辑的对象，适合自己继续修改。
         <br />
         <b>导出 PDF</b> 会把本次修改写入页面，适合发给其他人。原文替换不具备安全脱敏能力。
+        <br />
+        <b>打印</b> 直接打印当前编辑结果，无需先保存。打印后仍需保存想要保留的修改。
         <br />
         <b>插入图片</b> 可将 PNG、JPEG 等图片直接拖到页面上，松开后拖动图片或缩放右下角手柄。
         <br />

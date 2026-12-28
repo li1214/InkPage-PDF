@@ -4,6 +4,7 @@ export type Command =
   | 'open'
   | 'blank'
   | 'export'
+  | 'print'
   | 'save'
   | 'home'
   | 'merge'
@@ -26,6 +27,7 @@ export type Desktop = {
   clearRecent: () => Promise<void>
   pending: () => Promise<FileData[]>
   save: (kind: SaveKind, name: string, data: Uint8Array) => Promise<string | null>
+  print: (name: string, data: Uint8Array) => Promise<'submitted' | 'cancelled'>
   dirty: (dirty: boolean) => void
   listen: (callback: (command: Command) => void) => () => void
 }

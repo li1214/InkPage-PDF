@@ -1,5 +1,6 @@
 import { session } from './session.mjs'
 import { verifyDrops } from './drop.mjs'
+import { printChecks } from './print.mjs'
 import assert from 'node:assert/strict'
 import { readFile, writeFile, copyFile, readdir } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
@@ -120,6 +121,7 @@ try {
   })
   await win.waitForSelector('.home-example canvas[data-render=ready]', { timeout: 60000 })
   assert.equal(await win.evaluate(() => typeof window.require), 'undefined')
+  const print = await printChecks({ app, win, click, file })
   await shot('home')
   await click('快捷键和操作说明')
   await click('知道了')
@@ -243,6 +245,11 @@ try {
   await count('.layer-name', 8)
   assert.equal(await win.locator('.object-box.is-selected').count(), 0)
   await shot('annotations')
+  await print('button', 'cancel', '编辑结果', 3)
+  await count('.layer-name', 8)
+  await print('menu', 'fail')
+  await print('button', 'offline')
+  await count('.layer-name', 8)
   console.log(
     'PASS  Add/edit text, freehand, arrow, rectangle, highlight, signature, image/resize and layers',
   )
@@ -282,6 +289,7 @@ try {
   await click('追加 PDF')
   await noDialog()
   await count('.thumbnail', 6)
+  await print('shortcut', 'submit', '合并旋转', 6)
   await save('导出 PDF', merged)
   const m = await PDFDocument.load(await readFile(merged))
   assert.equal(m.getPageCount(), 6)
@@ -320,6 +328,7 @@ try {
   await win.mouse.click(...(await xy(85, 150)))
   await editText('快捷键验证')
   await count('.layer-name', 1)
+  await print('menu', 'submit', '空白起稿', 1)
   const mod = process.platform === 'darwin' ? 'Meta' : 'Control'
   await win.keyboard.press(mod + '+z')
   await count('.layer-name', 0)
@@ -369,7 +378,7 @@ try {
     assert.equal(await layers.last().textContent(), '山川生活馆')
     console.log('PASS  macOS open-file during a modal, unsaved guard, original text deletion and restoration')
   }
-  await verifyDrops({ win, click, shot, ready, save, file, count })
+  await verifyDrops({ win, click, shot, ready, save, file, count, print })
   assert.equal(
     win.workers().filter((w) => w.url().endsWith('/pdf.worker.mjs')).length,
     1,

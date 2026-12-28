@@ -6,6 +6,7 @@ export type Tasks = {
   open: { in: FileData[]; out: Book }
   project: { in: Book; out: Uint8Array }
   export: { in: Book; out: Uint8Array }
+  print: { in: Book; out: Uint8Array }
   inspect: {
     in: { data: Uint8Array; page: Pick<Page, 'index' | 'width' | 'height' | 'left' | 'bottom'> }
     out: TextRun[]

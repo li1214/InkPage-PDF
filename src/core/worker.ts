@@ -1,5 +1,5 @@
 import { initialize } from './pdfium'
-import { exportPdf } from './export'
+import { exportPdf, printablePdf } from './export'
 import { inspectPdf, joinBooks } from './document'
 import { saveProject, loadProject } from './project'
 import type { Book } from './model'
@@ -32,11 +32,14 @@ async function handle(job: Job) {
       return (await engine()).inspect(job.params.data, job.params.page)
     case 'remove':
       return (await engine()).remove(job.params.data, job.params.changes)
-    case 'export':
-      return exportPdf(job.params, {
+    case 'print':
+    case 'export': {
+      const build = job.task === 'print' ? printablePdf : exportPdf
+      return build(job.params, {
         font,
         remove: async (data, changes) => (await engine()).remove(data, changes),
       })
+    }
   }
 }
 self.onmessage = async ({ data: job }: MessageEvent<Job>) => {

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFile, writeFile } from 'node:fs/promises'
 import { PDFDocument, PDFName, rgb } from 'pdf-lib'
 
-export async function verifyDrops({ win, click, shot, ready, save, file, count }) {
+export async function verifyDrops({ win, click, shot, ready, save, file, count, print }) {
   const cdp = await win.context().newCDPSession(win)
   const paper = win.getByTestId('paper')
   const source = file('彩色底纹.pdf'),
@@ -127,6 +127,7 @@ export async function verifyDrops({ win, click, shot, ready, save, file, count }
     await count('.paper image', 1)
     await click('重做')
     await count('.paper image', 3)
+    await print('button', 'submit', '透明图片', 2)
     await save('保存工程', project)
     const book = JSON.parse(await readFile(project, 'utf8'))
     assert.equal(book.pages[0].marks.length, 1)
@@ -169,6 +170,7 @@ export async function verifyDrops({ win, click, shot, ready, save, file, count }
     await ready()
     await drop([png], x, y)
     await hasNotice('无法插入图片')
+    await print('shortcut', 'cancel', '只读原件', 2)
     assert.equal(await win.locator('.paper image').count(), 0)
     assert.equal(await win.locator('.dirty').count(), 0)
     assert.deepEqual(await readFile(source), original)

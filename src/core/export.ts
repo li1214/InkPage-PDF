@@ -26,6 +26,7 @@ import fontkit from '@pdf-lib/fontkit'
 import { type Book, type Page, type Mark, pdfFrame, pristineOrder, sizeAt } from './model'
 import type { Removal } from './pdfium'
 import { pathD } from './ink'
+import { inspectPdf } from './document'
 
 type Resources = {
   font: () => Promise<Uint8Array>
@@ -79,6 +80,19 @@ async function assemble(book: Book, resources: Resources) {
     }
   }
   return doc
+}
+export async function printablePdf(book: Book, resources: Resources): Promise<Uint8Array> {
+  if (!book.sources.some((s) => s.signed)) return exportPdf(book, resources)
+
+  // Keep signed originals byte-for-byte intact. A modified project must never
+  // silently print a different set of pages or omit the user's annotations.
+  const invalid = '签名文档只支持打印未修改的原件。请打开原始 PDF。'
+  if (!pristineOrder(book) || book.pages.some((p) => p.removed.length || p.marks.length))
+    throw new Error(invalid)
+  const source = book.sources[0]
+  const original = await inspectPdf(source)
+  if (book.pages.some((p, i) => p.turn !== original.pages[i].turn)) throw new Error(invalid)
+  return source.data
 }
 export async function exportPdf(book: Book, resources: Resources): Promise<Uint8Array> {
   const doc = await assemble(book, resources)

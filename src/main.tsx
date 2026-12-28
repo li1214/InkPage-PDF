@@ -100,6 +100,7 @@ function App() {
       if (blocked || document.querySelector('dialog[open]')) return
       if (command === 'open') open()
       if (command === 'home') home()
+      if (command === 'print' && !doc) notice('请先打开 PDF 或新建空白文档，再打印。')
       if (command === 'blank') blank()
       if (command === 'help') setHelp(true)
     }),
