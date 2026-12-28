@@ -1,22 +1,30 @@
 # InkPage PDF
 
-一款离线使用的中文桌面 PDF 编辑器。适合修改报价单里的客户名称、填写日期、手写签名、标记审阅意见，以及把多份材料整理成一个 PDF。内置三页虚构报价单，可直接试用。
+离线中文 PDF 编辑器。可以直接改报价单上的客户名称，拖入透明 PNG，添加签名和批注，整理页序，然后从当前画面打印。
 
-![在报价单中替换客户名称、标出合计金额并签名](docs/images/annotations.png)
+0.2.0 使用 Rust 编写桌面界面、编辑逻辑与后台任务。界面由 egui 直接绘制，PDFium 原生库负责解析、渲染与写入。应用不打包 Chromium，无需 Electron、WebView 或网络服务。
 
-## 下载 v0.1.3 公开预览版
+![修改报价单后添加签名并标注合计金额](docs/images/annotations.png)
 
-[版本说明](https://github.com/li1214/InkPage-PDF/releases/tag/v0.1.3) · [SHA-256 校验清单](https://github.com/li1214/InkPage-PDF/releases/download/v0.1.3/SHA256SUMS.txt) · [校验方法](docs/PREVIEW.md#文件校验) · [该版本的构建与测试](https://github.com/li1214/InkPage-PDF/actions/runs/52262167797)
+## 下载 v0.2.0 公开预览版
+
+[版本说明](https://github.com/li1214/InkPage-PDF/releases/tag/v0.2.0) · [SHA-256 校验清单](https://github.com/li1214/InkPage-PDF/releases/download/v0.2.0/SHA256SUMS.txt) · [校验方法](docs/PREVIEW.md#文件校验)
 
 | 平台 | 下载 | 安装方法 |
 | --- | --- | --- |
-| macOS 13 及以上，Apple 芯片和 Intel 通用 | [DMG · 227.1 MiB](https://github.com/li1214/InkPage-PDF/releases/download/v0.1.3/InkPage-PDF-0.1.3-mac-universal.dmg) 或 [ZIP · 220.0 MiB](https://github.com/li1214/InkPage-PDF/releases/download/v0.1.3/InkPage-PDF-0.1.3-mac-universal.zip) | 打开 DMG 或解压 ZIP，把 **InkPage PDF** 拖到「应用程序」 |
-| Windows x64 安装版 | [安装程序 · 124.8 MiB](https://github.com/li1214/InkPage-PDF/releases/download/v0.1.3/InkPage-PDF-0.1.3-win-x64-setup.exe) | 安装到当前用户，关联 `.inkpage` 工程，保留原来的默认 PDF 阅读器 |
-| Windows x64 免安装版 | [ZIP · 157.5 MiB](https://github.com/li1214/InkPage-PDF/releases/download/v0.1.3/InkPage-PDF-0.1.3-win-x64.zip) | 完整解压，运行目录中的 **InkPage PDF.exe** |
+| macOS 13 及以上，Apple 芯片与 Intel 通用 | [DMG](https://github.com/li1214/InkPage-PDF/releases/download/v0.2.0/InkPage-PDF-0.2.0-mac-universal.dmg) 或 [ZIP](https://github.com/li1214/InkPage-PDF/releases/download/v0.2.0/InkPage-PDF-0.2.0-mac-universal.zip) | 把 InkPage PDF 拖到「应用程序」。升级时替换原来的应用 |
+| Windows x64 安装版 | [安装程序](https://github.com/li1214/InkPage-PDF/releases/download/v0.2.0/InkPage-PDF-0.2.0-win-x64-setup.exe) | 安装到当前用户，关联 `.inkpage` 工程，保留默认 PDF 阅读器 |
+| Windows x64 免安装版 | [ZIP](https://github.com/li1214/InkPage-PDF/releases/download/v0.2.0/InkPage-PDF-0.2.0-win-x64.zip) | 完整解压，运行目录中的 **InkPage PDF.exe** |
 
-请核对来源和 SHA-256 校验值。Mac 版采用临时签名，未通过 Apple Developer ID 签名和公证。Windows 版没有商业代码签名。系统可能提示无法验证开发者。
+Mac 版采用临时签名，未经 Apple Developer ID 签名和公证。Windows 版没有商业代码签名。系统可能提示无法验证开发者或发布者，请核对来源及校验清单。
 
-本版已在 Apple 芯片 Mac、Intel Mac 和 Windows Server 2025 x64 上实测。Windows 10 和 11 桌面系统尚未单独验证。
+升级前请保存手上的工程并退出旧版。可以继续打开 [0.1.3](https://github.com/li1214/InkPage-PDF/releases/tag/v0.1.3) 的工程文件。打开后先核对字体、排版和图片，再另存一份副本。
+
+## 性能
+
+在同一台 Mac mini M4 上，通用版应用由约 506 MiB 缩至约 43 MiB。在本机候选包复测中，旧版和原生版各交替启动 7 次。去掉各自首轮后，主窗口上屏耗时中位数由 692 毫秒降至 421 毫秒，首页物理内存占用由 361 MiB 降至 213 MiB。
+
+快速翻页时优先绘制当前页，在后台准备相邻页。缩放中先使用已有画面，停止后再按新比例清晰渲染。撤销记录共享没有改动的页面和图片。在 128 页中文对账单上，连续翻 64 页、每次等画面清晰的单页耗时中位数约为 9 毫秒。不同文件、屏幕和硬件的表现会有差异，详见[实测方法和数据](docs/TESTING.md#性能复测)。
 
 ## 从示例开始
 
@@ -49,31 +57,34 @@
 - 原文编辑针对页面上能识别的文字对象。合并范围依赖 PDF 字符位置和样式，请留意选框和弹窗内的文字。PDFium 移除目标对象后，写入使用内置 Noto Sans SC 的新字。原字体、字距和行宽可能变化。扫描图片、转曲文字和部分复杂嵌套内容无法直接改字，本版没有 OCR 或段落自动重排。
 - 导出时新增标记写入页面内容。继续单独调整签名或图片请打开工程文件。原文修改和删页都不能保证清除隐藏内容、附件或历史数据，**请勿用于机密脱敏**。手写笔迹不验证签署人身份。
 - 加密文件会提示无法打开。检测到数字签名的文件只允许阅读和打印未修改的原件。交互表单限制页面整理，打开后请核验关键字段。合并、提取及重排可能影响书签、目录和内部链接。
-- 图片在本机解码。单张至多 24 MiB，长边超过 3000 像素时会按比例缩小后嵌入。每次拖入至多 100 张，合计至多 128 MiB。动画只插入首帧。图片和文档请分开拖放。
+- 图片在本机解码。单张至多 24 MiB、6,400 万像素，长边超过 3000 像素时会按比例缩小后嵌入。每次拖入至多 100 张，合计至多 128 MiB，转换后单批图片至多 96 MiB。动画只插入首帧。图片和文档请分开拖放。
 - 一次选择至多 100 份文档，源 PDF 合计至多 128 MiB，编辑文档至多 2,000 页，单个工程至多 256 MiB。实际可用容量还受内存及文档复杂度影响。
 
 ## 源码构建
 
-使用 Node.js 24 和 npm，打包需要下载 Electron 运行时。项目已包含静态中文字体。在项目根目录运行以下命令。
+使用 Rust 1.101.0、Python 3.11 及以上和相应平台的编译工具。构建时需下载 Cargo.lock 中的依赖及固定版本的 PDFium。Python 只用于构建和验证。
+
+**macOS** 需要 Xcode 命令行工具。用以下命令准备两种架构，日常开发只需准备当前架构。
 
 ```sh
-npm ci
-npm start
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+python3 scripts/prepare_pdfium.py aarch64-apple-darwin x86_64-apple-darwin
+cargo run --locked --release
+python3 scripts/package_mac.py
 ```
 
-| 命令 | 用途 |
-| --- | --- |
-| `npm run verify` | 类型检查、核心测试和真实桌面窗口回归 |
-| `npm run format:check` | 检查源码排版 |
-| `npm run dist:mac` | 在 macOS 生成通用 DMG 和 ZIP 到 `release/` |
-| `npm run test:packaged:mac` | 启动打包后的 Mac 应用并执行桌面回归 |
-| `npm run dist:win` | 在 Windows 上生成 x64 安装包和 ZIP 到 `release/` |
-| `npm run test:packaged:win` | 在 Windows 上启动打包后的 EXE，检查桌面编辑和资源管理器文件入口 |
+**Windows x64** 需要 Visual Studio C++ 桌面生成工具、Windows SDK、NASM 及 NSIS 3。使用 MSVC 工具链，将 NASM 和 NSIS 加入 PATH。
 
-测试步骤和额外的 PDF 兼容性检查见 [验证指南](docs/TESTING.md)。
+```powershell
+python scripts/prepare_pdfium.py x86_64-pc-windows-msvc
+cargo run --locked --release
+python scripts/package_windows.py
+```
+
+安装包默认生成在 `release/`。重复打包时请用 `INKPAGE_MAC_DIR` 或 `INKPAGE_WIN_DIR` 指向新的输出目录。测试指令、应用结构和兼容性范围见[验证指南](docs/TESTING.md)。
 
 ## 来源和许可
 
-基于 [ShizukuIchi/pdf-editor](https://github.com/ShizukuIchi/pdf-editor) 的页面画布、矢量笔迹和按顺序写入对象的实现开发。桌面程序使用 Electron、React 和 TypeScript，PDF.js 负责预览，PDFium 负责读取和移除原文字对象，pdf-lib 和 fontkit 处理输出、字体及页面整理。
+页面画布、矢量笔迹和对象写入顺序沿用了 [ShizukuIchi/pdf-editor](https://github.com/ShizukuIchi/pdf-editor) 的思路与开源实现。历史 Electron 代码在 [v0.1.3 标签](https://github.com/li1214/InkPage-PDF/tree/v0.1.3) 中保留。Mac 使用 AppKit、ImageIO 和 PDFKit 处理系统菜单、拖放、图片和打印。Windows 使用 Direct3D 12 和 Win32 接口。
 
-InkPage PDF 新增代码采用 [MIT 许可](LICENSE)。上游、字体和随软件分发的其他组件各自保留原有许可，详见 [第三方声明](THIRD_PARTY_NOTICES.md)。
+InkPage PDF 的代码采用 [MIT 许可](LICENSE)。字体及第三方组件保留其各自的许可，详见[第三方声明](THIRD_PARTY_NOTICES.md)。

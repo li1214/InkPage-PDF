@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, windows-latest]
+        os: [macos-26, windows-latest]
     env:
       PYTHONUTF8: '1'
       RUSTUP_TOOLCHAIN: '1.101.0'
@@ -98,6 +98,9 @@ jobs:
       - name: Replay editing and printing on Mac
         if: runner.os == 'macOS'
         run: python scripts/test_native.py "target/$CARGO_BUILD_TARGET/release/inkpage"
+      - name: Exercise 128 full-page images, zoom, history and export on Mac
+        if: runner.os == 'macOS'
+        run: python scripts/benchmark_native.py "target/$CARGO_BUILD_TARGET/release/inkpage" --workload scans --rounds 3
       - name: Replay editing and printing on Windows
         if: runner.os == 'Windows'
         run: python scripts/test_native.py target/release/inkpage.exe

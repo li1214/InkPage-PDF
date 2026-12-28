@@ -78,6 +78,8 @@ enum Action {
     Redo,
     Organize(Organize),
     Zoom(Zoom),
+    ZoomIn,
+    ZoomOut,
     Step(isize),
     Goto(usize),
     Select(Option<u64>),
@@ -461,6 +463,8 @@ impl App {
                     Step(by) => e.step(by),
                     Goto(page) => e.goto(page),
                     Zoom(zoom) => e.change_zoom(zoom),
+                    ZoomIn => e.zoom_step(true),
+                    ZoomOut => e.zoom_step(false),
                     Organize(op) => e.organize(op)?,
                     Extract if !e.book().restricted() => {
                         self.dialog = Some(Dialog::Extract {

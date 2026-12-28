@@ -114,7 +114,6 @@ impl App {
                 {
                     continue;
                 }
-                let scale = editor.map_or(1., |e| e.scale);
                 if m.command && !m.alt {
                     let action = match key {
                         Key::O if m.shift => Action::Append,
@@ -130,8 +129,8 @@ impl App {
                         Key::Z if !focus => Action::Undo,
                         Key::Y if !focus => Action::Redo,
                         Key::D if !focus => Action::Duplicate,
-                        Key::Equals | Key::Plus => Action::Zoom(Zoom::Scale(scale * 1.2)),
-                        Key::Minus => Action::Zoom(Zoom::Scale(scale / 1.2)),
+                        Key::Equals | Key::Plus => Action::ZoomIn,
+                        Key::Minus => Action::ZoomOut,
                         Key::Num0 => Action::Zoom(Zoom::Fit),
                         _ => continue,
                     };

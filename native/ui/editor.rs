@@ -303,12 +303,25 @@ impl Editor {
             self.target = Some(hit);
         }
     }
+    // Resolve relative commands in dispatch order. Multiple key presses can
+    // arrive before the next frame, while the last canvas still has its old scale.
+    pub fn zoom_step(&mut self, grow: bool) {
+        let scale = if grow {
+            self.scale * 1.2
+        } else {
+            self.scale / 1.2
+        };
+        self.change_zoom(Zoom::Scale(scale));
+    }
     pub fn change_zoom(&mut self, zoom: Zoom) {
         if let Zoom::Scale(scale) = zoom {
             self.zoom_at(scale, self.geo.map(|g| g.viewport.center()));
         } else {
             self.pan = Vec2::ZERO;
             self.zoom = zoom;
+            if let Some(g) = self.geo {
+                self.scale = super::canvas::zoom_scale(self.page(), g.viewport, zoom);
+            }
             self.zoomed = None
         }
     }
@@ -316,8 +329,9 @@ impl Editor {
         let s = scale.clamp(0.10, 5.);
         if let (Some(g), Some(a)) = (self.geo, anchor) {
             let delta = a - g.viewport.center();
-            self.pan = (self.pan + delta) * (s / g.scale) - delta;
+            self.pan = (self.pan + delta) * (s / self.scale) - delta;
         }
+        self.scale = s;
         self.zoom = Zoom::Scale(s);
         self.zoomed = Some(Instant::now())
     }
@@ -555,5 +569,42 @@ impl Editor {
             self.add(marks, false)?
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rapid_zoom_preserves_scale_and_anchor_between_frames() {
+        let mut e = Editor::new(Book::blank(), false);
+        let g = FrameMap {
+            origin: Pos2::ZERO,
+            scale: 1.,
+            pic_limit: 3000,
+            viewport: Area::from_min_size(Pos2::ZERO, vec2(720., 760.)),
+        };
+        e.geo = Some(g);
+        let start = vec2(21., -18.);
+        e.pan = start;
+        for _ in 0..10 {
+            e.zoom_step(true);
+            e.zoom_step(true);
+            assert!((e.scale - 1.44).abs() < 1e-5);
+            e.zoom_step(false);
+            e.zoom_step(false);
+        }
+        assert!((e.scale - 1.).abs() < 1e-5);
+        assert!((e.pan - start).length() < 1e-4);
+        let pt = Some(g.viewport.center() + vec2(24., -31.));
+        e.zoom_at(2., pt);
+        e.zoom_at(1., pt);
+        assert!((e.pan - start).length() < 1e-4);
+        e.change_zoom(Zoom::Fit);
+        let fit = super::super::canvas::zoom_scale(e.page(), g.viewport, Zoom::Fit);
+        e.zoom_step(true);
+        assert!((e.scale - fit * 1.2).abs() < 1e-5);
+        assert!(!e.history.dirty());
     }
 }

@@ -255,7 +255,7 @@ impl Plan {
             let p = e.page();
             for (k,v) in json!({"index":e.index()+1,"pages":e.book().pages.len(),"marks":p.marks.len(),"dirty":e.history.dirty(),
     "name":e.book().name,"original":p.index+1,"turn":p.turn,"selection":e.selection.as_ref().map(|v|v.text.as_str()),
-    "picked":e.mark().map(|m|m.label()),"removed":p.removed.len(),"tool":e.tool.label(),"scale":e.scale,
+    "picked":e.mark().map(|m|m.label()),"removed":p.removed.len(),"tool":e.tool.label(),"scale":e.scale,"zoom_percent":(e.scale*100.).round() as i32,
     "find":e.find.as_ref().map(|f|&f.query),"hits":e.find.as_ref().map(|f|f.hits.len()),"done":e.find.as_ref().is_some_and(|f|f.done),
     "signed":e.book().signed(),"restricted":e.book().restricted(),"undo":e.history.can_undo(),"redo":e.history.can_redo(),
     "last":p.marks.last().map(|m|m.rect),"selected":e.selected.is_some(),

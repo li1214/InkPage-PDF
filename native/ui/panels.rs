@@ -509,7 +509,7 @@ fn footer(ui: &mut Ui, e: &mut Editor, r: Area, out: &mut Actions) {
         .enabled(e.scale > 0.1001)
         .show(ui, "zoom-out", area(a, y, 26., 28.))
     {
-        out.push(Action::Zoom(Zoom::Scale(e.scale / 1.2)))
+        out.push(Action::ZoomOut)
     }
     if word(&format!("{}%", (e.scale * 100.).round() as i32))
         .small()
@@ -523,7 +523,7 @@ fn footer(ui: &mut Ui, e: &mut Editor, r: Area, out: &mut Actions) {
         .enabled(e.scale < 4.999)
         .show(ui, "zoom-in", area(a + 75., y, 26., 28.))
     {
-        out.push(Action::Zoom(Zoom::Scale(e.scale * 1.2)))
+        out.push(Action::ZoomIn)
     }
     separator(&p, a + 109., y + 6., 16.);
     if btn("", Icon::Width)

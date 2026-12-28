@@ -1,77 +1,119 @@
 # 验证指南
 
-使用 Node.js 24，在有桌面会话的机器上执行 `npm ci`。以下测试仅使用项目生成的虚构示例。测试会在系统临时目录创建独立应用配置，并将输出保存到本地的 `test-results/`。
+验收时使用生成的虚构文档。桌面回放使用专门的 `qa` 构建，文件选择对话框由预先给定的测试路径代替。编辑、渲染、读写和历史记录经过应用本身的处理逻辑。发布包用缺省特性重新编译，打包后单独检查文件打开和退出。测试版不要作为成品分发。
 
-## 自动测试
+## 准备环境
 
-```sh
-npm run format:check
-npm run verify
-```
-
-- `npm run check` 检查主进程、沙盒桥接、页面、工作线程和测试的 TypeScript 类型。
-- `npm test` 验证真实文字对象移除、导出后检索、中文逐字渲染、四向旋转与裁切偏移、重复页独立性、工程往返、页码解析、表单与签名保护、撤销分支、坏文件和原件保护。文字测试分别检查提取结果和实际像素。
-- `npm run test:app` 构建并驱动真正的 Electron 窗口。Playwright 用预先指定的路径代替操作系统文件选择器的返回值。文档处理、进程通信和文件读写均使用程序自身实现。测试采用独立应用配置。Mac 测试窗口在后台运行，Windows 会显示窗口以便截取实际绘制的画面，测试期间请勿手动操作该窗口。
-- `tests/drop.mjs` 通过 Chromium 拖放事件传入磁盘上的真实文件。覆盖中文路径、透明 PNG、JPEG、旋转和缩放后的位置、边缘约束、多图撤销与重做、工程重开、导出、混合文件提示和签名只读保护。
-- `tests/print.mjs` 从打印按钮、文件菜单及快捷键进入，实际运行工作线程、进程通信和隔离的 Chromium PDF 查看器。测试仅替换最后的打印机调用，在同一查看器上用 `printToPDF` 输出校样，模拟提交、取消、打印设置无效和无可用打印机。检查单次触发、不调用保存对话框、未保存状态与最近文件不变、打印视图及内存地址已清理。CI 不调用系统打印面板，也不会向打印机发送任务。
-- 桌面测试会故意尝试覆盖输入 PDF、打开损坏文件以及将损坏图片和正常图片一起拖入。对应错误日志属于预期结果。以最终进程退出码和断言为准。
-
-## 可选的独立 PDF 检查
-
-使用 Python 3.12 或更高版本，建议在单独的虚拟环境中运行。先完成上述桌面测试。
+使用 Rust 1.101.0 与 Python 3.11 以上版本。安装平台工具的要求见 [README](../README.md#源码构建)。在项目根目录执行命令。建议使用 Python 虚拟环境。
 
 ```sh
-python3 -m pip install -r scripts/requirements-test.txt
-python3 scripts/interop.py prepare
-node tests/independent.mjs
-python3 scripts/interop.py check
+rustup component add rustfmt clippy
+python -m pip install -r scripts/requirements-test.txt
 ```
 
-`scripts/interop.py check` 用 PDFium 逐页比对尚未保存时生成的打印校样与随后导出的 PDF。数字签名样本与只读原件比对。检查页面尺寸、渲染差异、替换文字和透明区域，并从空白起稿的校样提取新文字。首张编辑校样的渲染图为 `test-results/print-proof.png`。
-
-独立检查用 PDFium 渲染拖放后导出的 `test-results/拖入图片.pdf`，抽查透明 PNG 的不透明、半透明和全透明区域。三处应分别显示前景色、混合色和原页面底色，输出对照图为 `test-results/drop-alpha-render.png`。
-
-ReportLab 将一个客户名称分成三段写入页面，同时生成图片、交互文本框、复选框和旋转页，另生成一份密码保护样本。在应用中切换分段、删除并恢复原文、整体修改客户名称、撤销与重做，再保存工程、重开、导出并检查密码文件提示。最后通过 pypdf 和 PDFium 检查新旧文字、页数、页面角度、表单树、值和控件外观流。可对照 `test-results/external.png` 与独立渲染的 `test-results/independent.png`。
-
-## 打包验证
+在 macOS 上运行以下命令。若本机只提供 `python3`，用该命令替换 `python`。
 
 ```sh
-npm run dist:mac
-npm run test:packaged:mac
-bash scripts/verify-mac.sh
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+python scripts/prepare_pdfium.py aarch64-apple-darwin x86_64-apple-darwin
 ```
 
-macOS 检查会只读挂载磁盘映像，同时解压 ZIP，比对两份应用中的可执行文件和资源归档，并检查架构及临时签名。它从挂载目录启动应用，复验编辑、导出和工程重开。Finder 的文件打开事件在应用边界注入，覆盖模态窗口和未保存提示。
-
-验证脚本还会用 Xcode 命令行工具编译 `tests/mac-text.m`。CoreText 使用系统字体排版一份虚构合同，应用在 DMG 中直接启动，查找跨片段客户名、中英文和金额并修改客户名。最后由 PDFKit 读取导出文档，检查完整新名称、旧名称消失以及邻近字段保留，同时输出对照图到 `test-results/apple/`。
-
-在 Windows 上运行以下命令。
+在 Windows x64 MSVC 环境运行以下命令。
 
 ```powershell
-npm run dist:win
-npm run test:packaged:win
+python scripts/prepare_pdfium.py x86_64-pc-windows-msvc
 ```
 
-GitHub Actions 在临时 Windows 主机上解压 ZIP 再启动程序，检查带有中文和空格的路径、二次启动时的单实例转交，以及存在未保存更改时的保留与放弃操作。随后运行独立的安装、关联、已安装应用回归和卸载检查。`scripts/test-install.ps1` 仅用于临时 CI 环境。
+下载脚本按目标核对 wheel 的 SHA-256，只提取原生共享库和许可。库放在本地 `artifacts/pdfium/`。应用根据自身可执行文件定位库，不依赖当前工作目录。
 
-若要验证已安装的版本，可将环境变量 `INKPAGE_EXECUTABLE` 设为实际可执行文件路径，再运行 `node tests/desktop.mjs` 和独立检查。测试前需运行一次 `npm run build` 生成示例。打包命令可选用 `INKPAGE_ELECTRON_DIST` 指向事先核对过校验值的 Electron 发行包目录。
+## Rust 与桌面测试
 
-## 手工复核清单
+```sh
+cargo fmt --check
+cargo clippy --release --locked --all-targets -- -D warnings
+cargo test --release --locked -- --test-threads=1
+cargo build --release --locked --features qa
+```
 
-| 场景 | 操作 | 通过标准 |
-| --- | --- | --- |
-| 原文 | 打开内置报价单，修改「栖岸生活馆」，撤销后重做 | 位置、颜色和粗细合理，旧名字不再出现在页面搜索中 |
-| 选区 | 正反方向拖选标题，复制，再高亮 | 选区和页面文字对齐，高亮可独立删除 |
-| 中文与签名 | 新增中文姓名、日期，手写两笔，撤销最后一笔并插入 | 中文字形完整，笔迹可缩放，导出后位置一致 |
-| 页序 | 旋转第二页，复制并拖到首位，再按 `3,1` 提取 | 页码顺序与旋转方向正确，副本上的改动不影响原页 |
-| 拖放 | 从 Finder 或资源管理器把透明 PNG 拖到已打开的 PDF，在放大、滚动和旋转后再试 | 图片在指针处插入，可缩放和撤销，导出后保留透明背景 |
-| 打印与取消 | 修改客户名称、添加签名和透明图片，不保存，点击「打印」或按 Mac `⌘P` / Windows `Ctrl+P`，在系统打印窗口取消 | 没有要求保存，取消后仍能撤销，未保存提醒有效，原件不变 |
-| 打印与页码 | 用「文件 → 打印…」选择测试打印机，指定页码和份数，按需确认 | 输出只包含选定页面，文字、签名、图片和方向正确，无编辑控件，提交后仍可继续编辑 |
-| 工程 | 插入图片，保存工程，关闭再打开 | 保留图片、笔迹、替换文字等对象，仍能修改 |
-| 原件 | 取消另存、尝试覆盖原件、打开坏文件 | 编辑未丢失，输入文件未改变，错误原因可读 |
-| 文件入口 | 文件菜单、拖入、系统「打开方式」、最近记录 | 中文和空格路径正确，清除只删除记录 |
-| 离线 | 断网后启动，打开示例并导出 | 无需登录，字体、图片和示例可用 |
+在已登录的图形桌面上运行对应的回放命令。每次运行均新建独立的测试配置目录。若设置了 `CARGO_TARGET_DIR` 或 `CARGO_BUILD_TARGET`，请使用对应的可执行文件路径。
 
-## 重制内置字体
+```sh
+# macOS
+python scripts/test_native.py target/release/inkpage
 
-常规构建无需这步。如需复现字体，安装 fonttools 4.69.1，从 [Google Fonts](https://github.com/google/fonts/tree/main/ofl/notosanssc) 取得 `NotoSansSC[wght].ttf`，运行 `python3 scripts/prepare-font.py 'NotoSansSC[wght].ttf'`。脚本核对源文件的 SHA-256，固定字重并对齐字形数据。更换字体或子集化库后务必运行逐字渲染测试。
+# Windows
+python scripts/test_native.py target/release/inkpage.exe
+```
+
+| 入口 | 检查内容 |
+| --- | --- |
+| Rust 测试 | 页面坐标变换、工程校验、不可覆盖原件及其链接、撤销分支、逐字像素、文字片段与搜索边界、连续缩放比例和锚点、重复页独立性、签名限制和打印尺寸 |
+| `editor.json` | 143 步。选文、改字、连按鼠标重新编辑、查找、七类对象、图层、未保存提醒、保存重开、提取与合并、打印快捷键 |
+| `documents.json` | 139 步。独立排版的 PDF、交互式表单、透明图、多图、四向旋转与非零裁切边距、密码和只读提示 |
+| `recovery.json` | 61 步。连续交替缩放和连按两次放大、新建、取消关闭、保存并返回、最近文件、复制对象、撤销、重排以及错误恢复 |
+| `images.json` | 10 步。GIF、BMP、WebP、AVIF 与透明 PNG 的拖放、文件选择和导出 |
+| `apple.json` | Mac 额外 42 步。原生菜单命令、打印窗口、CoreText 分段文字替换、系统剪贴板的独立文件网址拖放接口 |
+
+回放文件在 [tests/replays](../tests/replays) 中。总计 Windows 353 步、Mac 395 步，包含操作、等待和断言。鼠标与键盘事件从 egui 输入接口进入。双击事件使用独立的输入时间戳，减少无硬件加速的测试机帧率对双击间隔的影响。Mac 还使用隔离的具名粘贴板，将文件网址交给应用注册的 AppKit 拖放接收器。测试不移动用户的鼠标。
+
+输出留在 `test-results/desktop`。pypdf 检查页序、文字、表单值和控件外观。pypdfium2 检查渲染后的不透明、半透明和透明像素。Mac 另外使用系统 PDFKit 读取改字后的文件。原件按测试前后 SHA-256 比对。旧版工程测试 `previous_projects` 只在设置 `INKPAGE_LEGACY_FIXTURES` 时加载本机的四份历史回归样本，公共 CI 不依赖这些私有路径。
+
+Mac 的测试版本自动取消系统打印对话框。Windows 测试版本在内存设备上绘制打印稿并检查文字区域的像素，使用打印窗口回调取消确认，不编译实际提交作业的函数。Windows 环境没有可用打印机时单独报告，并验证内存稿。实物出纸、实际色彩及不同打印机驱动需要另外验证。
+
+## 分发包
+
+```sh
+# macOS
+python scripts/package_mac.py
+bash scripts/verify-mac.sh
+# Windows
+python scripts/package_windows.py
+```
+
+- Mac 检查主程序和 PDFium 是否都含 arm64 和 x86_64、临时签名是否有效。只读挂载 DMG、解压 ZIP，逐文件比对后从挂载盘启动应用。已生成桌面测试工程时，还通过 Launch Services 检查冷启动打开 PDF 和运行中接收工程文件。
+- Windows 检查 x64 可执行文件和 DLL、压缩包内每个文件的内容。在临时 Windows 运行器上分别启动免安装版与安装版，检查中文路径、同一进程接收第二个文件、工程关联和正常退出，再执行卸载并确认保留测试文档。为避免覆盖已有安装，安装测试脚本只在临时 CI 运行器上执行。
+- 发布由 [desktop.yml](../.github/workflows/desktop.yml) 管理。仅版本标签会发布。两个系统通过后，由 Linux 作业创建预览草稿，计算四个文件的 SHA-256，核对 GitHub 返回的四个文件和清单摘要，再公开预览版。
+
+## 性能复测
+
+以下三组启动对比使用 0.1.3 与 0.2.0 的 Mac 通用包。其中 0.2.0 为修正连续缩放前的候选构建。两版在同一台 Mac mini M4 上交替运行，每个版本各 7 次。每次使用新配置，不打开文档。去掉各自首轮，取其余 6 次中位数。系统窗口列表每 5 毫秒轮询一次，记录进程启动至主窗口上屏的时间。它不包含加载用户文档的耗时，也不代表系统刚重启后的冷启动。
+
+| 测量 | 0.1.3 | 0.2.0 候选版 |
+| --- | ---: | ---: |
+| 第一组主窗口上屏 | 763 ms | 391 ms |
+| 第二组主窗口上屏 | 756 ms | 429 ms |
+| 第二组上屏 2 秒后应用进程树物理内存占用 | 350 MiB | 214 MiB |
+| 本机安装包复测主窗口上屏 | 692 ms | 421 ms |
+| 本机安装包复测上屏 2 秒后应用进程树物理内存占用 | 361 MiB | 213 MiB |
+| 应用包磁盘占用，通用版 | 506 MiB | 43 MiB |
+
+内存读自 `proc_pid_rusage` 的 `ri_phys_footprint`，包括应用创建的辅助进程。测试只是首页静置快照，无法代表打开大文件以后的峰值。可使用两个已解压应用的路径复测。
+
+```sh
+python scripts/benchmark_launch.py "/path/to/old/InkPage PDF.app" "/path/to/new/InkPage PDF.app"
+```
+
+修正快速缩放后，在同一台 Mac mini M4 上分别测试两份 128 页文档。第一份每页一行英文。第二份是 128 张虚构的中文对账单，每页 30 行明细，共 3,840 行。使用优化构建并启用桌面回放特性。每种文档运行 8 轮，去掉首轮，取其余 7 轮各项指标的中位数。每轮核对缩放前后的页面比例、图片坐标、导出文件的页数和图片，并检查对账单第 65 页的单号。
+
+| 操作 | 简单文字 | 中文对账单 | 计时终点 |
+| --- | ---: | ---: | --- |
+| 连续前进 64 页，每次等到清晰 | 8.72 ms | 9.16 ms | 每轮 64 次单页耗时的 P50 |
+| 同一组单页耗时的 P95 | 11.35 ms | 24.45 ms | 每次都等到目标页的完整分辨率画面就绪 |
+| 快速前进 64 次 | 574 ms | 578 ms | 第 65 页清晰，期间可跳过过期的渲染任务 |
+| 快速后退 64 次 | 568 ms | 593 ms | 第 1 页清晰 |
+| 交替放大缩小 20 次 | 200 ms | 200 ms | 画面清晰，最终比例与初始比例一致 |
+| 连续移动图片 80 次 | 690 ms | 692 ms | 坐标向右移动 80 个 PDF 点 |
+| 连续撤销 80 次 | 684 ms | 683 ms | 返回起点 |
+| 连续重做 80 次 | 683 ms | 684 ms | 回到移动后的位置 |
+| 导出 128 页，含一张透明图 | 34 ms | 39 ms | 文件写入完成 |
+
+```sh
+cargo build --release --locked --features qa
+python scripts/benchmark_native.py target/release/inkpage --workload text --rounds 8
+python scripts/benchmark_native.py target/release/inkpage --workload statements --rounds 8
+python scripts/benchmark_native.py target/release/inkpage --workload scans --rounds 3
+```
+
+第三条回放命令将每张对账单转成一整页 1190 × 1684 的 JPEG，模拟扫描件。Mac 远程任务用它检查图片 PDF 的翻页、缩放、撤销和导出，耗时不与本机合并。
+
+结果写入 `test-results/performance-*/trials.json` 和 `medians.json`。耗时包含事件回放与画面调度，取决于刷新率、显卡、机器负载和文件内容。简单文字和对账单的测量不代表扫描件或其他复杂文件的表现。

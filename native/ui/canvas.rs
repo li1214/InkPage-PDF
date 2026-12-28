@@ -158,7 +158,7 @@ pub fn thumb(p: &Painter, worker: &mut Worker, book: &Book, page: &Arc<Page>, r:
         draw(p, worker, g, mark, page, true)
     }
 }
-fn zoom_scale(pg: &Page, v: Area, z: Zoom) -> f32 {
+pub(super) fn zoom_scale(pg: &Page, v: Area, z: Zoom) -> f32 {
     let (w, h) = pg.size();
     let fit_w = (v.width() - 52.) / w;
     match z {
