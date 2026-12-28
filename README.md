@@ -6,7 +6,15 @@
 
 ## 安装
 
-macOS 13 或更高版本可用。通用版包含 Apple Silicon 和 Intel 两种架构。打开 DMG，将 **InkPage PDF** 拖到「应用程序」。当前构建采用本地临时签名，未通过 Apple 开发者 ID 签名和公证。请核对来源与校验值，系统可能提示无法验证开发者。
+[公开预览版和校验文件](https://github.com/li1214/InkPage-PDF/releases) · [使用说明和下载校验](docs/PREVIEW.md) · [查看双平台测试](https://github.com/li1214/InkPage-PDF/actions/workflows/desktop.yml)
+
+| 平台 | 选择文件 | 如何安装 |
+| --- | --- | --- |
+| macOS 13 及以上 | `mac-universal.dmg` 或 `mac-universal.zip` | 通用版包含 Apple Silicon 和 Intel 架构。打开 DMG，把 **InkPage PDF** 拖到「应用程序」 |
+| Windows 10/11 x64 | `win-x64-setup.exe` | 安装到当前用户，关联 .inkpage 工程，保留原来的默认 PDF 阅读器 |
+| Windows 免安装版 | `win-x64.zip` | 完整解压，运行目录中的 **InkPage PDF.exe** |
+
+请核对来源和 SHA-256 校验值。Mac 构建采用临时签名，未通过 Apple 开发者 ID 签名和公证。Windows 构建没有商业代码签名。系统可能提示无法验证开发者。
 
 ## 从示例开始
 
@@ -51,7 +59,9 @@ npm start
 | `npm run verify` | 类型检查、核心测试和真实桌面窗口回归 |
 | `npm run format:check` | 检查源码排版 |
 | `npm run dist:mac` | 在 macOS 生成通用 DMG 和 ZIP 到 `release/` |
-| `npm run test:packaged:mac` | 启动打包后的应用并执行桌面回归 |
+| `npm run test:packaged:mac` | 启动打包后的 Mac 应用并执行桌面回归 |
+| `npm run dist:win` | 在 Windows 上生成 x64 安装包和 ZIP 到 `release/` |
+| `npm run test:packaged:win` | 在 Windows 上启动打包后的 EXE，检查桌面编辑和资源管理器文件入口 |
 
 测试步骤和额外的 PDF 兼容性检查见 [验证指南](docs/TESTING.md)。
 

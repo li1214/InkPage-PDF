@@ -24,7 +24,12 @@ export async function session(files = []) {
     window.webContents.setBackgroundThrottling(false)
     window.hide()
   })
-  win.setDefaultTimeout(12000)
+  // Cold launches under translation and on hosted machines need time to start a PDF worker.
+  win.setDefaultTimeout(30000)
+  console.log(
+    'Electron',
+    await app.evaluate(() => [process.versions.electron, process.platform, process.arch].join(' ')),
+  )
   win.on('console', (m) => {
     if (['error', 'warning'].includes(m.type())) console.log(m.type(), m.text().slice(0, 800))
   })

@@ -117,7 +117,7 @@ try {
         true,
       )
   })
-  await win.waitForSelector('.home-example canvas[data-render=ready]')
+  await win.waitForSelector('.home-example canvas[data-render=ready]', { timeout: 60000 })
   assert.equal(await win.evaluate(() => typeof window.require), 'undefined')
   await shot('home')
   await click('快捷键和操作说明')
@@ -338,6 +338,36 @@ try {
     (await readdir(output)).filter((x) => x.endsWith('.tmp')),
     [],
   )
+  if (process.platform === 'darwin') {
+    // Finder is outside Playwright. Deliver its native event at the application
+    // boundary, then exercise the real queue, file I/O and unsaved-work dialog.
+    const finderOpen = (path) =>
+      app.evaluate(({ app }, path) => {
+        app.emit('open-file', { preventDefault() {} }, path)
+      }, path)
+    await finderOpen(oldFile)
+    await win.locator('.doc-name').filter({ hasText: '本地输入.pdf' }).waitFor()
+    await ready()
+    await click('编辑原文')
+    await win.locator('[data-original][aria-label="栖岸生活馆"]').click()
+    await click('删除原文')
+    await win.locator('.select-text').getByText('设计服务报价单', { exact: true }).waitFor()
+    assert.equal(await win.locator('.select-text').getByText('栖岸生活馆').count(), 0)
+    await click('恢复本页原文')
+    await win.locator('.select-text').getByText('栖岸生活馆').waitFor()
+    await click('签名')
+    await finderOpen(project)
+    await win.getByRole('dialog', { name: '手写签名' }).waitFor()
+    await click('取消')
+    await click('继续编辑')
+    assert.match(await win.locator('.doc-name').textContent(), /本地输入/)
+    await finderOpen(project)
+    await click('放弃更改')
+    await count('.layer-name', 8)
+    await ready()
+    assert.equal(await layers.last().textContent(), '山川生活馆')
+    console.log('PASS  macOS open-file during a modal, unsaved guard, original text deletion and restoration')
+  }
   assert.deepEqual(requested, [])
   assert.deepEqual(errors, [])
   console.log(

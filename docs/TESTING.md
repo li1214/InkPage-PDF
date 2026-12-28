@@ -32,10 +32,19 @@ ReportLab 生成带文字、图片、交互文本框、复选框和旋转页的 
 ```sh
 npm run dist:mac
 npm run test:packaged:mac
-hdiutil verify release/InkPage-PDF-0.1.0-mac-universal.dmg
-codesign --verify --deep --strict 'release/mac-universal/InkPage PDF.app'
-lipo -archs 'release/mac-universal/InkPage PDF.app/Contents/MacOS/InkPage PDF'
+bash scripts/verify-mac.sh
 ```
+
+macOS 检查会只读挂载磁盘映像，同时解压 ZIP，比对两份应用中的可执行文件和资源归档，并检查架构及临时签名。它从挂载目录启动应用，复验编辑、导出和工程重开。Finder 的文件打开事件在应用边界注入，覆盖模态窗口和未保存提示。
+
+在 Windows 上运行以下命令。
+
+```powershell
+npm run dist:win
+npm run test:packaged:win
+```
+
+GitHub Actions 在临时 Windows 主机上解压 ZIP 再启动程序，检查带有中文和空格的路径、二次启动时的单实例转交，以及存在未保存更改时的保留与放弃操作。随后运行独立的安装、关联、已安装应用回归和卸载检查。`scripts/test-install.ps1` 仅用于临时 CI 环境。
 
 若要验证已安装的版本，可将环境变量 `INKPAGE_EXECUTABLE` 设为实际可执行文件路径，再运行 `node tests/desktop.mjs` 和独立检查。测试前需运行一次 `npm run build` 生成示例。打包命令可选用 `INKPAGE_ELECTRON_DIST` 指向事先核对过校验值的 Electron 发行包目录。
 
