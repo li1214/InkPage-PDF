@@ -368,6 +368,11 @@ try {
     assert.equal(await layers.last().textContent(), '山川生活馆')
     console.log('PASS  macOS open-file during a modal, unsaved guard, original text deletion and restoration')
   }
+  assert.equal(
+    win.workers().filter((w) => w.url().endsWith('/pdf.worker.mjs')).length,
+    1,
+    'use one shared PDF parser',
+  )
   assert.deepEqual(requested, [])
   assert.deepEqual(errors, [])
   console.log(
