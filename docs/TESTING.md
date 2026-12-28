@@ -1,0 +1,57 @@
+# 验证指南
+
+使用 Node.js 24，在有桌面会话的机器上执行 `npm ci`。以下测试仅使用项目生成的虚构示例。测试会在系统临时目录创建独立应用配置，并将输出保存到本地的 `test-results/`。
+
+## 自动测试
+
+```sh
+npm run format:check
+npm run verify
+```
+
+- `npm run check` 检查主进程、沙盒桥接、页面、工作线程和测试的 TypeScript 类型。
+- `npm test` 验证真实文字对象移除、导出后检索、中文逐字渲染、四向旋转与裁切偏移、重复页独立性、工程往返、页码解析、表单与签名保护、撤销分支、坏文件和原件保护。文字测试分别检查提取结果和实际像素。
+- `npm run test:app` 构建并驱动真正的 Electron 窗口。Playwright 用预先指定的路径代替操作系统文件选择器的返回值。文档处理、进程通信和文件读写均使用程序自身实现。窗口采用独立配置并在后台运行，避免本机鼠标干扰。
+- 桌面测试会故意尝试覆盖输入 PDF 和打开损坏文件，对应错误日志属于预期结果。以最终进程退出码和断言为准。
+
+## 可选的独立 PDF 检查
+
+使用 Python 3.12 或更高版本，建议在单独的虚拟环境中运行。先完成上述桌面测试。
+
+```sh
+python3 -m pip install -r scripts/requirements-test.txt
+python3 scripts/interop.py prepare
+node tests/independent.mjs
+python3 scripts/interop.py check
+```
+
+ReportLab 生成带文字、图片、交互文本框、复选框和旋转页的 PDF，另生成一份密码保护样本。用应用修改客户名称并重新打开，检查密码文件提示。最后通过 pypdf 和 PDFium 检查新旧文字、页数、页面角度、表单树、值和控件外观流。可对照 `test-results/external.png` 与独立渲染的 `test-results/independent.png`。
+
+## 打包验证
+
+```sh
+npm run dist:mac
+npm run test:packaged:mac
+hdiutil verify release/InkPage-PDF-0.1.0-mac-universal.dmg
+codesign --verify --deep --strict 'release/mac-universal/InkPage PDF.app'
+lipo -archs 'release/mac-universal/InkPage PDF.app/Contents/MacOS/InkPage PDF'
+```
+
+若要验证已安装的版本，可将环境变量 `INKPAGE_EXECUTABLE` 设为实际可执行文件路径，再运行 `node tests/desktop.mjs` 和独立检查。测试前需运行一次 `npm run build` 生成示例。打包命令可选用 `INKPAGE_ELECTRON_DIST` 指向事先核对过校验值的 Electron 发行包目录。
+
+## 手工复核清单
+
+| 场景 | 操作 | 通过标准 |
+| --- | --- | --- |
+| 原文 | 打开内置报价单，修改「栖岸生活馆」，撤销后重做 | 位置、颜色和粗细合理，旧名字不再出现在页面搜索中 |
+| 选区 | 正反方向拖选标题，复制，再高亮 | 选区和页面文字对齐，高亮可独立删除 |
+| 中文与签名 | 新增中文姓名、日期，手写两笔，撤销最后一笔并插入 | 中文字形完整，笔迹可缩放，导出后位置一致 |
+| 页序 | 旋转第二页，复制并拖到首位，再按 `3,1` 提取 | 页码顺序与旋转方向正确，副本上的改动不影响原页 |
+| 工程 | 插入图片，保存工程，关闭再打开 | 保留图片、笔迹、替换文字等对象，仍能修改 |
+| 原件 | 取消另存、尝试覆盖原件、打开坏文件 | 编辑未丢失，输入文件未改变，错误原因可读 |
+| 文件入口 | 文件菜单、拖入、系统「打开方式」、最近记录 | 中文和空格路径正确，清除只删除记录 |
+| 离线 | 断网后启动，打开示例并导出 | 无需登录，字体、图片和示例可用 |
+
+## 重制内置字体
+
+常规构建无需这步。如需复现字体，安装 fonttools 4.69.1，从 [Google Fonts](https://github.com/google/fonts/tree/main/ofl/notosanssc) 取得 `NotoSansSC[wght].ttf`，运行 `python3 scripts/prepare-font.py 'NotoSansSC[wght].ttf'`。脚本核对源文件的 SHA-256，固定字重并对齐字形数据。更换字体或子集化库后务必运行逐字渲染测试。

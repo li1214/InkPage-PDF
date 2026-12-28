@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+ <defs>
+ <linearGradient id="bg" x1="0" y1="0" x2=".65" y2="1"><stop stop-color="#32cbb6"/><stop offset=".55" stop-color="#09887c"/><stop offset="1" stop-color="#02655e"/></linearGradient>
+ <linearGradient id="sheet" x1=".5" y1="0" x2=".5" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#ddf6ee"/></linearGradient>
+ <linearGradient id="pen"><stop stop-color="#233c4b"/><stop offset=".63" stop-color="#132c3a"/><stop offset="1" stop-color="#092130"/></linearGradient>
+ </defs>
+ <rect x="71" y="84" width="882" height="882" rx="207" fill="#173739" opacity=".14"/>
+ <rect x="68" y="66" width="888" height="888" rx="210" fill="url(#bg)"/>
+ <rect x="76" y="74" width="872" height="872" rx="204" fill="none" stroke="#ffffff" stroke-opacity=".22" stroke-width="6"/>
+ <g transform="rotate(-9 478 520)">
+ <rect x="251" y="225" width="444" height="602" rx="56" fill="#02413e" opacity=".25"/>
+ <path d="M304 196H552L694 338V730Q694 790 634 790H304Q244 790 244 730V256Q244 196 304 196Z" fill="url(#sheet)"/>
+ <path d="M552 196V289Q552 338 601 338H694Z" fill="#9de2d6"/>
+ <path d="M330 367H465M330 456H565M330 546H495" stroke="#68b8ae" stroke-width="34" stroke-linecap="round"/>
+ <path d="M326 691Q394 598 411 657T506 654" fill="none" stroke="#087669" stroke-width="24" stroke-linecap="round"/>
+ </g>
+ <g transform="translate(766 320) rotate(37)">
+ <path d="M-70 30Q-70 -20 -20 -20H20Q70 -20 70 30V366L0 517L-70 366Z" fill="#064c48" opacity=".2" transform="translate(0,17)"/>
+ <path d="M-69 46Q-69 -18 -9 -18H9Q69 -18 69 46V359H-69Z" fill="url(#pen)"/>
+ <path d="M-69 67H69M-69 346H69" stroke="#f7cd79" stroke-width="24"/>
+ <path d="M-69 361H69L13 491Q0 517 -13 491Z" fill="#ffe6a7"/>
+ <path d="M0 407V491" stroke="#233744" stroke-width="14"/>
+ <circle cx="0" cy="410" r="17" fill="#233744"/>
+ <path d="M-40 103V276" stroke="#78929d" stroke-width="13" stroke-linecap="round" opacity=".68"/>
+ </g>
+</svg>

@@ -1,0 +1,76 @@
+"""Optional independent fixture / export checks using ReportLab, pypdf and PDFium."""
+from pathlib import Path
+import sys
+
+base = Path("test-results")
+base.mkdir(exist_ok=True)
+
+
+def prepare():
+    from reportlab.pdfgen.canvas import Canvas
+    from reportlab.lib.pagesizes import A4
+    from reportlab.pdfbase.ttfonts import TTFont
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.lib.pdfencrypt import StandardEncryption
+    from reportlab.lib.colors import HexColor
+
+    pdfmetrics.registerFont(TTFont("ReportSC", "assets/NotoSansSC-Regular.ttf"))
+    c = Canvas(str(base / "独立排版-验收.pdf"), pagesize=A4)
+    c.setTitle("Independent typesetting fixture")
+    c.setFont("ReportSC", 21)
+    c.setFillColor(HexColor("#147c74"))
+    c.drawString(60, 760, "独立排版验收单")
+    c.setFont("ReportSC", 14)
+    c.drawString(60, 695, "客户名称")
+    c.drawString(170, 695, "青禾工作室")
+    c.drawString(60, 640, "联系人")
+    c.acroForm.textfield(name="contact", x=170, y=629, height=29, width=197,
+                         value="Rachel 108", fontSize=11)
+    c.drawImage("assets/icon.png", 400, 660, 90, 90, mask="auto")
+    c.drawString(60, 575, "交付成果已核查")
+    c.acroForm.checkbox(name="accepted", checked=True, x=205, y=572, size=14)
+    c.showPage()
+    c.setPageRotation(90)
+    c.setFont("ReportSC", 18)
+    c.drawString(70, 440, "第二页的旋转文字")
+    c.save()
+    c = Canvas(str(base / "需要密码.pdf"), pagesize=A4, encrypt=StandardEncryption("test-only"))
+    c.drawString(80, 800, "Locked test page")
+    c.save()
+
+
+def check():
+    import pypdfium2 as pdfium
+    from pypdf import PdfReader
+
+    path = base / "独立排版-保存.pdf"
+    reader = PdfReader(path)
+    assert len(reader.pages) == 2 and reader.pages[1].rotation == 90
+    fields = reader.get_fields()
+    assert fields["contact"]["/V"] == "Rachel 108"
+    assert fields["accepted"]["/V"] == "/Yes"
+    widgets = [a.get_object() for a in reader.pages[0]["/Annots"]]
+    assert len(widgets) == 2
+    for w in widgets:
+        assert w["/Subtype"] == "/Widget"
+        assert w["/V"] == fields[w["/T"]]["/V"]
+        assert w["/AP"]["/N"]
+    doc = pdfium.PdfDocument(path)
+    for text in [reader.pages[0].extract_text(), doc[0].get_textpage().get_text_range()]:
+        assert "青禾设计部" in text and "青禾工作室" not in text
+    doc.init_forms()
+    doc[0].render(scale=1.2, may_draw_forms=True).to_pil().save(base / "independent.png")
+    primary = base / "核对结果.pdf"
+    if primary.exists():
+        for text in [PdfReader(primary).pages[0].extract_text(),
+                     pdfium.PdfDocument(primary)[0].get_textpage().get_text_range()]:
+            assert "栖岸生活馆" not in text
+            assert "山川生活馆" in text and "2026.09.16" in text
+        assert len(PdfReader(base / "提取页面.pdf").pages) == 2
+        merged = PdfReader(base / "合并旋转.pdf")
+        assert len(merged.pages) == 6 and merged.pages[1].rotation == 90
+    print("PASS  Independent text extraction, page geometry, AcroForm tree, values and widget appearances")
+
+
+if __name__ == "__main__":
+    {"prepare": prepare, "check": check}[sys.argv[1]]()
